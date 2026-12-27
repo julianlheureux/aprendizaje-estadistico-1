@@ -1,0 +1,14 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Modelo con un factor
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Respuesta normal y un solo factor explicativo.
+- Comparaciones múltiples.

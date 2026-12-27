@@ -1,0 +1,14 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Bondad de ajuste y selección de modelos
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Criterios para evaluar la bondad del ajuste.
+- Criterios de selección de modelos.

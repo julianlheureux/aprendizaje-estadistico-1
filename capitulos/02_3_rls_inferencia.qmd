@@ -1,0 +1,439 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/estilo.R")
+```
+
+# Regresión lineal simple: inferencia y predicción {#sec-rls-inferencia}
+
+::: {.presentacion-capitulo data-latex=""}
+Las estimaciones cambian de una muestra a otra. En este capítulo medimos esa incertidumbre con intervalos de confianza y pruebas de hipótesis, usamos el modelo para estimar y predecir, y evaluamos qué tan bien se ajusta a los datos.
+:::
+
+Seguimos con el modelo del capítulo anterior:
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+publicidad <- read.csv("datos/Advertising.csv") |>
+  select(tv = TV, radio, periodico = newspaper, ventas = sales)
+
+modelo <- lm(ventas ~ tv, data = publicidad)
+```
+
+```{r}
+#| include: false
+co <- coef(summary(modelo)); ic <- confint(modelo)
+b0 <- co[1, 1]; b1 <- co[2, 1]; se0 <- co[1, 2]; se1 <- co[2, 2]; t0 <- co[1, 3]; t1 <- co[2, 3]
+an <- anova(modelo); r2 <- summary(modelo)$r.squared; eer <- sigma(modelo)
+SCRv <- an[1, 2]; SCEv <- an[2, 2]; Fv <- an[1, 4]
+```
+
+## ¿Qué tan precisas son las estimaciones?
+
+La recta de regresión poblacional es única, pero no la conocemos. Lo que tenemos es una estimación basada en una muestra. ¿Qué habría pasado con otra?
+
+Podemos averiguarlo con una simulación, donde sí conocemos la verdad. Supongamos que la recta poblacional es $E(Y \mid X = x) = 2 + 3x$, tomemos 10 muestras de tamaño 100 y estimemos la recta con cada una.
+
+```{r}
+#| echo: false
+#| label: fig-muestras
+#| fig-cap: "Recta poblacional (en naranja) y rectas estimadas con 10 muestras distintas de la misma población."
+#| fig-width: 7
+#| fig-height: 4
+set.seed(2027)
+rectas <- as.data.frame(t(replicate(10, {
+  x <- runif(100, -2, 2); y <- 2 + 3 * x + rnorm(100, 0, 6)
+  coef(lm(y ~ x))
+})))
+names(rectas) <- c("a", "b")
+una <- data.frame(x = runif(100, -2, 2)); una$y <- 2 + 3 * una$x + rnorm(100, 0, 6)
+ggplot(una, aes(x, y)) +
+  geom_point(colour = gris, size = 1) +
+  geom_abline(data = rectas, aes(intercept = a, slope = b), colour = azul, alpha = 0.55) +
+  geom_abline(intercept = 2, slope = 3, colour = naranja, linewidth = 1.4) +
+  labs(x = "X", y = "Y")
+```
+
+En la @fig-muestras, cada muestra da una recta un poco distinta, pero todas rondan la recta poblacional. Se puede demostrar que $\hat\beta_0$ y $\hat\beta_1$ son estimadores **insesgados**:
+
+$$
+E(\hat\beta_0) = \beta_0 \qquad\qquad E(\hat\beta_1) = \beta_1
+$$
+
+Esto quiere decir que una muestra en particular puede dar un valor mayor o menor que el verdadero, pero que en promedio, si repitiéramos el muestreo muchas veces, acertaríamos.
+
+### Errores estándares
+
+Para medir cuánto varían los estimadores de muestra en muestra usamos sus variancias:
+
+$$
+Var(\hat\beta_1) = \frac{\sigma^2}{\sum_{i=1}^{n}(x_i-\bar{x})^2}
+$$
+
+$$
+Var(\hat\beta_0) = \sigma^2\left(\frac{1}{n} + \frac{\bar{x}^2}{\sum_{i=1}^{n}(x_i-\bar{x})^2}\right)
+$$
+
+La fórmula de $Var(\hat\beta_1)$ dice que la pendiente se estima con más precisión cuando:
+
+- los puntos están cerca de la recta ($\sigma^2$ chica);
+- los valores de $x$ están muy repartidos, o hay muchas observaciones (denominador grande).
+
+Como $\sigma^2$ es desconocida, la reemplazamos por $\hat\sigma^2$. La raíz cuadrada de cada variancia estimada es el **error estándar** del estimador, que anotamos $\widehat{SE}(\hat\beta_0)$ y $\widehat{SE}(\hat\beta_1)$.
+
+### El supuesto de normalidad
+
+Para hacer inferencia agregamos a los supuestos de la @sec-planteo que los errores tienen distribución normal. En conjunto, los supuestos se resumen así:
+
+$$
+\varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)
+$$
+
+donde *iid* significa independientes e idénticamente distribuidos. Con esto, los estimadores también tienen distribución normal:
+
+$$
+\hat\beta_0 \sim N\big(\beta_0, Var(\hat\beta_0)\big) \qquad\qquad \hat\beta_1 \sim N\big(\beta_1, Var(\hat\beta_1)\big)
+$$
+
+Al reemplazar $\sigma^2$ por su estimación, pasamos de la distribución normal a la $t$ de Student con $n-2$ grados de libertad.
+
+## La salida de `summary()`
+
+R presenta casi todo lo que necesitamos en un solo resumen:
+
+```{r}
+summary(modelo)
+```
+
+En la tabla `Coefficients`, cada fila corresponde a un parámetro y las columnas muestran:
+
+- `Estimate`: la estimación, $\hat\beta_j$;
+- `Std. Error`: su error estándar, $\widehat{SE}(\hat\beta_j)$;
+- `t value`: el valor observado de la estadística $t$;
+- `Pr(>|t|)`: el p-valor de la prueba $H_0)\ \beta_j = 0$.
+
+En las secciones que siguen vemos de dónde sale cada número.
+
+## Intervalos de confianza
+
+::: {.concepto data-latex=""}
+Un **intervalo de confianza** del $100(1-\alpha)\%$ para cada coeficiente es:
+
+$$
+\hat\beta_j \pm t_{n-2;\,1-\alpha/2}\;\widehat{SE}(\hat\beta_j), \qquad j = 0, 1
+$$
+
+donde $t_{n-2;\,1-\alpha/2}$ es el cuantil $1-\alpha/2$ de la distribución $t$ con $n-2$ grados de libertad.
+:::
+
+::: {.ejemplo data-latex=""}
+Para la pendiente, con 95% de confianza y 198 grados de libertad, $t_{198;\,0{,}975} = `r numm(qt(.975, 198), 3)`$. Entonces:
+
+$$
+`r numm(b1, 4)` \pm `r numm(qt(.975, 198), 3)` \cdot `r numm(se1, 4)`
+\quad\Rightarrow\quad IC_{95\%}(\beta_1) = (`r numm(ic[2, 1], 3)`\,;\ `r numm(ic[2, 2], 3)`)
+$$
+
+En R:
+
+```{r}
+confint(modelo, level = 0.95)
+```
+
+- Con un 95% de confianza, por cada mil dólares adicionales invertidos en TV, las ventas promedio aumentan entre `r num(1000 * ic[2, 1], 0)` y `r num(1000 * ic[2, 2], 0)` unidades.
+- Con un 95% de confianza, cuando no se invierte en TV las ventas promedio están entre `r num(1000 * ic[1, 1], 0)` y `r num(1000 * ic[1, 2], 0)` unidades.
+:::
+
+::: {.info data-latex=""}
+**¿Qué significa "95% de confianza"?** Si repitiéramos el muestreo muchas veces y construyéramos un intervalo con cada muestra, aproximadamente el 95% de ellos contendría al verdadero parámetro. La confianza se refiere al **procedimiento**: un intervalo ya calculado contiene al parámetro o no lo contiene, y no sabemos cuál es el caso.
+:::
+
+## Prueba de hipótesis para la pendiente
+
+¿Hay evidencia de que la inversión en TV esté relacionada con las ventas? Si no lo estuviera, la media de $Y$ sería la misma para todos los valores de $x$, es decir, la recta poblacional sería horizontal. Eso nos permite traducir la pregunta a hipótesis sobre $\beta_1$:
+
+$$
+H_0)\ \beta_1 = 0 \ \text{ (no hay relación lineal entre } X \text{ e } Y)
+$$
+$$
+H_1)\ \beta_1 \neq 0 \ \text{ (hay relación lineal entre } X \text{ e } Y)
+$$
+
+La **estadística de prueba** mide a cuántos errores estándares de cero está la pendiente estimada:
+
+$$
+t = \frac{\hat\beta_1 - 0}{\widehat{SE}(\hat\beta_1)} \sim t_{n-2} \quad \text{bajo } H_0
+$$
+
+**Regla de decisión**: rechazamos $H_0$ con un nivel de significación $\alpha$ si $|t_{obs}| > t_{n-2;\,1-\alpha/2}$ o, lo que es equivalente, si el p-valor es menor que $\alpha$.
+
+::: {.ejemplo data-latex=""}
+Con los datos de publicidad y $\alpha = 0{,}05$:
+
+$$
+t_{obs} = \frac{\hat\beta_1}{\widehat{SE}(\hat\beta_1)} = `r numm(t1)`
+$$
+
+Como $`r numm(t1)` > `r numm(qt(.975, 198), 3)`$, rechazamos $H_0$. El p-valor lleva a la misma conclusión, ya que es menor que $0{,}0001$. Podemos calcularlo directamente:
+
+```{r}
+t_obs <- coef(summary(modelo))["tv", "t value"]
+2 * pt(abs(t_obs), df = 198, lower.tail = FALSE)
+```
+
+**Conclusión**: con un nivel de significación del 5%, hay evidencia de una relación lineal entre la inversión en publicidad en TV y las ventas.
+:::
+
+::: {.comentario data-latex=""}
+Multiplicamos por 2 porque la hipótesis alternativa es bilateral: son evidencia contra $H_0$ tanto los valores de $t$ muy grandes como los muy chicos.
+:::
+
+::: {.info data-latex=""}
+El **p-valor** es la probabilidad de obtener una estadística al menos tan extrema como la observada **si $H_0$ fuera cierta**. No es la probabilidad de que $H_0$ sea verdadera.
+
+Además, que un efecto sea estadísticamente significativo no quiere decir que sea importante en la práctica. Con muestras grandes, hasta efectos muy chicos resultan significativos. Por eso siempre hay que mirar también la magnitud de la pendiente.
+:::
+
+### ¿Y la ordenada al origen?
+
+De la misma manera se puede probar $H_0)\ \beta_0 = 0$ contra $H_1)\ \beta_0 \neq 0$. Bajo $H_0$, la recta pasa por el origen: $E(Y \mid X = x) = \beta_1 x$. En el ejemplo, $t_{obs} = `r numm(t0)`$ y el p-valor es menor que $0{,}0001$, así que rechazamos $H_0$: la regresión no es a través del origen. Esta prueba suele tener menos interés que la de la pendiente, salvo que el problema dé razones para pensar que la recta debería pasar por cero.
+
+## Estimación y predicción
+
+El modelo también sirve para responder preguntas sobre un valor particular de la variable explicativa, que llamamos $x_0$. Hay dos preguntas parecidas, pero distintas:
+
+1. ¿Cuáles son las ventas **promedio** de todos los mercados que invierten 100 mil dólares en TV?
+2. ¿Cuánto venderá **un mercado en particular** que invierte 100 mil dólares en TV?
+
+En los dos casos, el mejor valor puntual es el mismo: $\hat{y}_0 = \hat\beta_0 + \hat\beta_1 x_0$. Lo que cambia es la incertidumbre.
+
+::: {.concepto data-latex=""}
+El **intervalo de confianza para la respuesta media**, $E(Y \mid X = x_0)$, es:
+
+$$
+\hat{y}_0 \pm t_{n-2;\,1-\alpha/2}\;\sqrt{\hat\sigma^2\left(\frac{1}{n} + \frac{(x_0-\bar{x})^2}{\sum_{i=1}^{n}(x_i-\bar{x})^2}\right)}
+$$
+
+El **intervalo de predicción** para una observación individual es:
+
+$$
+\hat{y}_0 \pm t_{n-2;\,1-\alpha/2}\;\sqrt{\hat\sigma^2\left(1 + \frac{1}{n} + \frac{(x_0-\bar{x})^2}{\sum_{i=1}^{n}(x_i-\bar{x})^2}\right)}
+$$
+:::
+
+La única diferencia es ese "1 +" del segundo intervalo, que incorpora la variabilidad de cada individuo alrededor de la recta. Por eso el intervalo de predicción **siempre es más amplio**.
+
+```{r}
+#| include: false
+pc <- predict(modelo, data.frame(tv = 100), interval = "confidence")
+pp <- predict(modelo, data.frame(tv = 100), interval = "prediction")
+```
+
+::: {.ejemplo data-latex=""}
+Con `predict()` obtenemos los dos intervalos. Los nuevos valores se pasan en un `data.frame` donde la columna debe llamarse igual que en el modelo:
+
+```{r}
+nuevo <- data.frame(tv = 100)
+
+predict(modelo, newdata = nuevo, interval = "confidence")
+predict(modelo, newdata = nuevo, interval = "prediction")
+```
+
+- Con un 95% de confianza, las ventas **promedio** de los mercados que invierten 100 mil dólares en TV están entre `r num(1000 * pc[2], 0)` y `r num(1000 * pc[3], 0)` unidades.
+- Con un 95% de confianza, las ventas de **un mercado** que invierte 100 mil dólares en TV estarán entre `r num(1000 * pp[2], 0)` y `r num(1000 * pp[3], 0)` unidades.
+:::
+
+La @fig-bandas muestra ambos intervalos para todos los valores de inversión. La banda oscura corresponde a la respuesta media y la clara, a las predicciones individuales. Las dos son más angostas cerca de $\bar{x}$ y se ensanchan al alejarse, aunque en la banda clara casi no se nota.
+
+```{r}
+#| label: fig-bandas
+#| fig-cap: "Recta estimada con bandas de confianza (oscura) y de predicción (clara) del 95%."
+#| fig-width: 7
+#| fig-height: 4.2
+grilla <- data.frame(tv = seq(min(publicidad$tv), max(publicidad$tv), length.out = 100))
+conf <- predict(modelo, grilla, interval = "confidence")
+pred <- predict(modelo, grilla, interval = "prediction")
+
+ggplot(publicidad, aes(x = tv)) +
+  geom_ribbon(data = cbind(grilla, pred), aes(ymin = lwr, ymax = upr), alpha = 0.15) +
+  geom_ribbon(data = cbind(grilla, conf), aes(ymin = lwr, ymax = upr), alpha = 0.4) +
+  geom_point(aes(y = ventas), size = 1) +
+  geom_smooth(aes(y = ventas), method = "lm", formula = y ~ x, se = FALSE) +
+  labs(x = "Inversión en TV (miles de US$)", y = "Ventas (miles de unidades)")
+```
+
+::: {.info data-latex=""}
+**Cuidado con la extrapolación.** El modelo se ajustó con inversiones de entre `r num(min(publicidad$tv), 1)` y `r num(max(publicidad$tv), 1)` mil dólares. R calcula sin protestar una predicción para una inversión de 1000, pero nada garantiza que la relación siga siendo lineal fuera del rango observado.
+:::
+
+## Análisis de la variancia
+
+Hay otra manera de evaluar el modelo, que va a resultar fundamental en la regresión múltiple: comparar cuánta de la variabilidad de la respuesta logra explicar y cuánta no.
+
+### Partición de la variabilidad
+
+Para cada observación, la desviación respecto de la media se puede descomponer en dos partes:
+
+$$
+\underbrace{y_i - \bar{y}}_{\text{desviación total}} = \underbrace{\hat{y}_i - \bar{y}}_{\text{explicada por el modelo}} + \underbrace{y_i - \hat{y}_i}_{\text{no explicada}}
+$$
+
+```{r}
+#| echo: false
+#| label: fig-particion
+#| fig-cap: "Descomposición de la desviación total de una observación."
+#| fig-width: 7
+#| fig-height: 4.2
+d <- data.frame(x = c(1, 2, 3, 4, 5, 6, 7, 8), y = c(2.6, 2.1, 4.4, 3.6, 5.2, 4.9, 8.4, 6.6))
+md <- lm(y ~ x, d); yb <- mean(d$y); yh <- fitted(md)[[7]]
+ggplot(d, aes(x, y)) +
+  geom_hline(yintercept = yb, linetype = 2, colour = "grey40") +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  geom_point(size = 2) +
+  annotate("segment", x = 7, xend = 7, y = yb, yend = yh, colour = azul, linewidth = 1.3) +
+  annotate("segment", x = 7, xend = 7, y = yh, yend = 8.4, colour = naranja, linewidth = 1.3) +
+  annotate("segment", x = 6.75, xend = 6.75, y = yb, yend = 8.4, colour = "grey40", linewidth = 0.8) +
+  annotate("text", x = 6.65, y = 7.4, label = "Total", hjust = 1, colour = "grey30") +
+  annotate("text", x = 7.12, y = (yb + yh) / 2, label = "Explicada", hjust = 0, colour = azul) +
+  annotate("text", x = 7.12, y = (yh + 8.4) / 2, label = "No explicada", hjust = 0, colour = naranja) +
+  annotate("text", x = 1, y = yb + 0.25, label = "Media de Y", hjust = 0, colour = "grey30") +
+  scale_x_continuous(limits = c(1, 8.8)) +
+  labs(x = "X", y = "Y") + theme(axis.text = element_blank())
+```
+
+Si elevamos al cuadrado y sumamos sobre todas las observaciones, los productos cruzados se anulan y queda:
+
+$$
+\underbrace{\sum_{i=1}^{n}(y_i-\bar{y})^2}_{SCT} = \underbrace{\sum_{i=1}^{n}(\hat{y}_i-\bar{y})^2}_{SCR} + \underbrace{\sum_{i=1}^{n}(y_i-\hat{y}_i)^2}_{SCE}
+$$
+
+- $SCT$, **suma de cuadrados total**: variabilidad de la respuesta sin tener en cuenta a $X$.
+- $SCR$, **suma de cuadrados de la regresión**: variabilidad explicada por el modelo.
+- $SCE$, **suma de cuadrados del error**: variabilidad que queda sin explicar.
+
+### El cuadro ANOVA
+
+Esta información se organiza en el cuadro de **análisis de la variancia** (ANOVA, por sus siglas en inglés). Cada suma de cuadrados se divide por sus grados de libertad para obtener los **cuadrados medios**:
+
+| Fuente de variación | Suma de cuadrados | Grados de libertad | Cuadrado medio | $F$ |
+|:--|:--:|:--:|:--:|:--:|
+| Regresión | $SCR$ | $1$ | $CMR = SCR/1$ | $CMR/CME$ |
+| Error | $SCE$ | $n-2$ | $CME = SCE/(n-2)$ | |
+| Total | $SCT$ | $n-1$ | | |
+
+La regresión tiene un grado de libertad porque hay una sola variable explicativa. El cuadrado medio del error es, justamente, la estimación $\hat\sigma^2$ que ya conocemos.
+
+### Prueba F
+
+Si $\beta_1 = 0$, $CMR$ y $CME$ estiman lo mismo, $\sigma^2$, y su cociente debería estar cerca de 1. Si $\beta_1 \neq 0$, $CMR$ tiende a ser mayor. Entonces, para probar $H_0)\ \beta_1 = 0$ contra $H_1)\ \beta_1 \neq 0$ usamos:
+
+$$
+F = \frac{CMR}{CME} \sim F_{1,\,n-2} \quad \text{bajo } H_0
+$$
+
+y rechazamos $H_0$ si $F_{obs} > F_{1,\,n-2;\,1-\alpha}$ o si el p-valor es menor que $\alpha$.
+
+::: {.ejemplo data-latex=""}
+```{r}
+anova(modelo)
+```
+
+R llama `Df` a los grados de libertad, `Sum Sq` a las sumas de cuadrados y `Mean Sq` a los cuadrados medios. No muestra la fila del total, pero podemos obtenerla sumando: $SCT = `r numm(SCRv, 1)` + `r numm(SCEv, 1)` = `r numm(SCRv + SCEv, 1)`$.
+
+El valor observado es $F_{obs} = `r numm(Fv, 1)`$, con un p-valor menor que $0{,}0001$. Con un nivel de significación del 5%, rechazamos $H_0$ y concluimos que la inversión en TV ayuda a explicar las ventas.
+:::
+
+Es la misma conclusión que con la prueba $t$, y no es casualidad. En la regresión lineal simple siempre se cumple que $F = t^2$:
+
+```{r}
+coef(summary(modelo))["tv", "t value"]^2
+```
+
+En la regresión múltiple, en cambio, las dos pruebas van a responder preguntas distintas.
+
+::: {.comentario data-latex=""}
+La distribución $F$ lleva ese nombre en honor a Ronald A. Fisher (1890–1962), que desarrolló el análisis de la variancia. El nombre lo propuso George W. Snedecor (1881–1974), y por eso también se la conoce como distribución $F$ de Fisher-Snedecor.
+:::
+
+## ¿Qué tan bueno es el modelo?
+
+Rechazar $H_0$ nos dice que $X$ ayuda a explicar a $Y$, pero no cuánto. Para evaluar la calidad del ajuste usamos dos medidas complementarias.
+
+### Error estándar residual
+
+El $EER$ estima el desvío estándar de los errores. Puede pensarse, a grandes rasgos, como lo que se alejan en promedio las observaciones de la verdadera recta de regresión. Está expresado en las unidades de $Y$.
+
+Aun si conociéramos la recta poblacional, no podríamos predecir perfectamente cada observación, porque los errores seguirían estando ahí.
+
+::: {.ejemplo data-latex=""}
+En nuestro modelo, $EER = `r numm(eer)`$. Las ventas de cada mercado se desvían de la verdadera recta de regresión, en promedio, en unas `r num(1000 * eer, 0)` unidades.
+
+¿Es mucho o poco? Depende del problema. Una referencia útil es compararlo con el promedio de la respuesta:
+
+```{r}
+sigma(modelo) / mean(publicidad$ventas)
+```
+
+El desvío representa alrededor del `r num(100 * eer / mean(publicidad$ventas), 0)`% de las ventas promedio.
+:::
+
+### Coeficiente de determinación
+
+Como el $EER$ depende de las unidades, a veces es difícil de valorar. El coeficiente de determinación es una proporción, así que no tiene ese problema.
+
+::: {.concepto data-latex=""}
+El **coeficiente de determinación** es la proporción de la variabilidad de $Y$ explicada por el modelo de regresión:
+
+$$
+R^2 = \frac{SCR}{SCT} = 1 - \frac{SCE}{SCT}
+$$
+
+Toma valores entre 0 y 1.
+:::
+
+- Si $R^2$ está **cerca de 1**, $SCE$ es chica en relación con $SCT$: el modelo explica gran parte de la variabilidad de la respuesta.
+- Si $R^2$ está **cerca de 0**, $SCE$ es casi igual a $SCT$: el modelo explica poco. Puede ser porque la relación no es lineal, porque la variabilidad de los errores es grande, o por ambas cosas.
+
+::: {.ejemplo data-latex=""}
+```{r}
+summary(modelo)$r.squared
+```
+
+El `r num(100 * r2, 0)`% de la variabilidad de las ventas está explicado por el modelo de regresión que tiene a la inversión en publicidad en TV como variable explicativa.
+:::
+
+En la regresión lineal **simple**, el coeficiente de determinación es el cuadrado de la correlación de Pearson: $R^2 = r_{xy}^2$.
+
+```{r}
+cor(publicidad$tv, publicidad$ventas)^2
+```
+
+::: {.info data-latex=""}
+Un $R^2$ alto no garantiza que el modelo sea adecuado, y uno bajo no lo vuelve inútil. No reemplaza al gráfico ni a la revisión de los supuestos, que vemos en la Unidad 4.
+:::
+
+## Para cerrar
+
+Volvamos a las preguntas de la consultora, por ahora solo para la TV:
+
+- **¿Hay relación entre la inversión y las ventas?** Sí: la pendiente es significativamente distinta de cero.
+- **¿Qué tan fuerte es?** La inversión en TV explica alrededor del `r num(100 * r2, 0)`% de la variabilidad de las ventas.
+- **¿Con qué precisión estimamos el efecto?** Con un 95% de confianza, entre `r num(1000 * ic[2, 1], 0)` y `r num(1000 * ic[2, 2], 0)` unidades más, en promedio, por cada mil dólares.
+- **¿Con qué precisión predecimos?** Bastante bien el promedio, mucho peor un mercado en particular.
+
+Queda un `r num(100 - round(100 * r2), 0)`% de la variabilidad sin explicar. ¿Podrían ayudar la radio y el periódico? Para responder eso necesitamos la regresión lineal múltiple.
+
+```{r}
+#| include: false
+# Controles: si cambian los datos o el ajuste, el libro no compila en silencio
+stopifnot(
+  all.equal(t1^2, Fv), all.equal(r2, cor(publicidad$tv, publicidad$ventas)^2),
+  t1 > qt(.975, 198), an[1, 5] < 1e-4, co[1, 4] < 1e-4, nrow(publicidad) == 200
+)
+```

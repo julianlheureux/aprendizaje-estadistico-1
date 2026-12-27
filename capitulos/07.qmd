@@ -1,0 +1,9 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Unidad 7. Introducción a la regresión no paramétrica y semiparamétrica
+
+::: {.presentacion-capitulo data-latex=""}
+Cerramos con métodos que dejan que los datos sugieran la forma de la relación, en lugar de fijarla de antemano.
+:::

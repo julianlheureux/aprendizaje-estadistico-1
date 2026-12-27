@@ -1,0 +1,9 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Unidad 6. Introducción a los modelos lineales generalizados
+
+::: {.presentacion-capitulo data-latex=""}
+No todas las respuestas son normales: a veces interesa una categoría o un conteo. Los modelos lineales generalizados extienden las ideas de la regresión lineal a estos casos.
+:::

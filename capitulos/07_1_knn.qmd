@@ -1,0 +1,13 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# K vecinos más cercanos
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Introducción a la regresión por K vecinos más cercanos.

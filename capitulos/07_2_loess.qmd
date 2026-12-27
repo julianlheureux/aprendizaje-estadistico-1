@@ -1,0 +1,14 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Regresión LOESS
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Definición y estimación.
+- Elección del parámetro de suavizado.

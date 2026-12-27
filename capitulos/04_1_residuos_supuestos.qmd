@@ -1,0 +1,15 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Residuos y evaluación de supuestos
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Definición de residuo.
+- Evaluación de supuestos con predictores cuantitativos y cualitativos.
+- Implicancias del incumplimiento y estrategias para abordarlo.

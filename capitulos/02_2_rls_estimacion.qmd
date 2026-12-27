@@ -1,0 +1,300 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/estilo.R")
+```
+
+# Regresión lineal simple: estimación {#sec-rls-estimacion}
+
+::: {.presentacion-capitulo data-latex=""}
+En este capítulo estimamos los parámetros del modelo con el método de mínimos cuadrados, primero a mano y después con R. También aprendemos a interpretar los coeficientes en el contexto del problema y a estimar la variancia de los errores.
+:::
+
+## ¿Cuál es la mejor recta?
+
+Retomamos los datos de publicidad:
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+publicidad <- read.csv("datos/Advertising.csv") |>
+  select(tv = TV, radio, periodico = newspaper, ventas = sales)
+```
+
+El modelo $y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$ tiene parámetros desconocidos. A partir de la muestra buscamos sus estimaciones, $\hat\beta_0$ y $\hat\beta_1$, para obtener la **recta de regresión estimada**:
+
+$$
+\hat{y}_i = \hat\beta_0 + \hat\beta_1 x_i
+$$
+
+El "sombrero" indica que se trata de un valor estimado. El valor $\hat{y}_i$ se llama **valor ajustado** o **valor predicho**.
+
+Por una nube de puntos pueden pasar infinitas rectas. ¿Con cuál nos quedamos? La idea es elegir la que quede, en conjunto, lo más cerca posible de los puntos. Para medir esa cercanía usamos los residuos.
+
+::: {.concepto data-latex=""}
+El **residuo** de la observación $i$ es la diferencia entre el valor observado y el valor ajustado por el modelo:
+
+$$
+e_i = y_i - \hat{y}_i
+$$
+:::
+
+```{r}
+#| echo: false
+#| label: fig-residuos
+#| fig-cap: "Los residuos son las distancias verticales (en naranja) entre los puntos y la recta estimada."
+#| fig-width: 7
+#| fig-height: 4.2
+m <- lm(ventas ~ tv, data = publicidad)
+publicidad |>
+  mutate(ajustado = fitted(m)) |>
+  ggplot(aes(tv, ventas)) +
+  geom_segment(aes(xend = tv, yend = ajustado), colour = naranja, alpha = 0.7) +
+  geom_point(size = 1.4) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  labs(x = "Inversión en TV (miles de US$)", y = "Ventas (miles de unidades)")
+```
+
+Un residuo **positivo** indica que el punto está por encima de la recta: el modelo **subestima** esa observación. Uno **negativo** indica que está por debajo: el modelo la **sobreestima**.
+
+::: {.info data-latex=""}
+No confundas el **error** $\varepsilon_i$ con el **residuo** $e_i$. El error es la distancia a la recta poblacional, que no conocemos, y por eso nunca lo observamos. El residuo es la distancia a la recta estimada, y podemos calcularlo.
+:::
+
+## Método de mínimos cuadrados
+
+No sirve buscar la recta que minimice la suma de los residuos, porque los positivos se compensan con los negativos. Por eso los elevamos al cuadrado.
+
+::: {.concepto data-latex=""}
+El método de **mínimos cuadrados** elige los valores de $\beta_0$ y $\beta_1$ que minimizan la suma de los cuadrados de las distancias verticales entre las observaciones y la recta:
+
+$$
+Q(\beta_0, \beta_1) = \sum_{i=1}^{n}(y_i - \beta_0 - \beta_1 x_i)^2
+$$
+:::
+
+Para encontrar el mínimo derivamos $Q$ respecto de cada parámetro, igualamos a cero y despejamos. Se obtienen los **estimadores mínimos cuadrados**:
+
+$$
+\hat\beta_1 = \frac{\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})}{\sum_{i=1}^{n}(x_i-\bar{x})^2}
+\qquad\qquad
+\hat\beta_0 = \bar{y} - \hat\beta_1\bar{x}
+$$
+
+::: {.comentario data-latex=""}
+**¿De dónde salen esas fórmulas?** Al derivar e igualar a cero se obtienen las llamadas *ecuaciones normales*:
+
+$$
+\frac{\partial Q}{\partial \beta_0} = -2\sum_{i=1}^{n}(y_i - \hat\beta_0 - \hat\beta_1 x_i) = 0
+\qquad
+\frac{\partial Q}{\partial \beta_1} = -2\sum_{i=1}^{n}x_i(y_i - \hat\beta_0 - \hat\beta_1 x_i) = 0
+$$
+
+De la primera se despeja $\hat\beta_0 = \bar{y} - \hat\beta_1\bar{x}$. Reemplazando en la segunda y operando se llega a la expresión de $\hat\beta_1$.
+
+La primera ecuación dice, además, que los residuos siempre **suman cero**. Y de la fórmula de $\hat\beta_0$ se deduce que la recta estimada siempre pasa por el punto $(\bar{x}, \bar{y})$.
+:::
+
+La pendiente también puede escribirse a partir del coeficiente de correlación y los desvíos estándares de cada variable:
+
+$$
+\hat\beta_1 = r_{xy}\,\frac{s_Y}{s_X}
+$$
+
+Esto muestra que la pendiente y la correlación siempre tienen el mismo signo.
+
+La @fig-contorno ayuda a visualizar qué hace el método. Cada punto del plano es una recta posible, es decir, una combinación de $\beta_0$ y $\beta_1$. Las curvas unen rectas con la misma suma de cuadrados, y el punto naranja marca el mínimo.
+
+```{r}
+#| echo: false
+#| label: fig-contorno
+#| fig-cap: "Curvas de nivel de la suma de cuadrados Q para los datos de publicidad. El mínimo se alcanza en las estimaciones mínimo cuadráticas."
+#| fig-width: 6.5
+#| fig-height: 4
+gr <- expand.grid(b0 = seq(4.8, 9.3, length.out = 90), b1 = seq(0.034, 0.061, length.out = 90))
+gr$Q <- mapply(function(a, b) sum((publicidad$ventas - a - b * publicidad$tv)^2), gr$b0, gr$b1)
+ggplot(gr, aes(b0, b1)) +
+  geom_contour(aes(z = Q), breaks = min(gr$Q) + c(15, 60, 150, 300, 600, 1000), colour = azul) +
+  annotate("point", x = coef(m)[1], y = coef(m)[2], colour = naranja, size = 3.5) +
+  labs(x = expression(beta[0]), y = expression(beta[1]))
+```
+
+## Un ejemplo a mano
+
+Hagamos todas las cuentas una vez, con pocos datos.
+
+```{r}
+#| include: false
+piel <- data.frame(latitud = c(28, 33, 35, 39, 40), mort = c(19.7, 21.9, 17, 14.9, 12.4))
+Sxy <- with(piel, sum((latitud - mean(latitud)) * (mort - mean(mort))))
+Sxx <- with(piel, sum((latitud - mean(latitud))^2))
+b1 <- Sxy / Sxx
+b0 <- mean(piel$mort) - b1 * mean(piel$latitud)
+stopifnot(all.equal(unname(coef(lm(mort ~ latitud, piel))), c(b0, b1)))
+```
+
+::: {.ejemplo data-latex=""}
+Un grupo de investigación estudia si la mortalidad por cáncer de piel está relacionada con la distancia al ecuador. Como la radiación solar es mayor cerca del ecuador, se espera que las localidades de menor latitud tengan mayor mortalidad. Tomamos 5 de las 49 localidades relevadas, con su latitud (en grados) y su mortalidad (cada 100 mil habitantes). Para abreviar, llamamos $d_{x_i} = x_i-\bar{x}$ y $d_{y_i} = y_i-\bar{y}$:
+
+| $i$ | $x_i$ | $y_i$ | $d_{x_i}$ | $d_{y_i}$ | $d_{x_i} d_{y_i}$ | $d_{x_i}^2$ |
+|:--:|--:|--:|--:|--:|--:|--:|
+| 1 | 28 | 19,7 | $-7$ | $2{,}52$ | $-17{,}64$ | 49 |
+| 2 | 33 | 21,9 | $-2$ | $4{,}72$ | $-9{,}44$ | 4 |
+| 3 | 35 | 17,0 | $0$ | $-0{,}18$ | $0{,}00$ | 0 |
+| 4 | 39 | 14,9 | $4$ | $-2{,}28$ | $-9{,}12$ | 16 |
+| 5 | 40 | 12,4 | $5$ | $-4{,}78$ | $-23{,}90$ | 25 |
+| **Suma** | 175 | 85,9 | 0 | 0 | $`r numm(Sxy)`$ | `r num(Sxx, 0)` |
+
+Las medias son $\bar{x} = 175/5 = 35$ e $\bar{y} = 85{,}9/5 = 17{,}18$. Entonces:
+
+$$
+\hat\beta_1 = \frac{`r numm(Sxy)`}{`r num(Sxx, 0)`} \approx `r numm(b1, 3)`
+$$
+
+$$
+\hat\beta_0 = 17{,}18 - (`r numm(b1, 3)`)\cdot 35 \approx `r numm(b0)`
+$$
+
+La recta estimada es $\hat{y}_i = `r numm(b0)` - `r numm(-b1, 3)`\,x_i$. En estas localidades, por cada grado que nos alejamos del ecuador, la mortalidad media estimada disminuye en `r num(-b1)` muertes cada 100 mil habitantes.
+:::
+
+::: {.ejercicio data-latex=""}
+Calculá el residuo de la localidad 2. ¿El modelo subestima o sobreestima su mortalidad?
+:::
+
+## Estimación con R
+
+En R, los modelos lineales se ajustan con la función `lm()` (de *linear model*). El modelo se indica con una fórmula, `respuesta ~ explicativa`:
+
+```{r}
+modelo <- lm(ventas ~ tv, data = publicidad)
+modelo
+```
+
+La ordenada al origen se incluye automáticamente y aparece como `(Intercept)`. Si necesitamos usar los coeficientes en otras cuentas, los extraemos con `coef()`:
+
+```{r}
+coef(modelo)
+```
+
+Podemos comprobar que son los mismos valores que dan las fórmulas:
+
+```{r}
+x <- publicidad$tv
+y <- publicidad$ventas
+
+b1 <- sum((x - mean(x)) * (y - mean(y))) / sum((x - mean(x))^2)
+b0 <- mean(y) - b1 * mean(x)
+
+c(b0, b1)
+```
+
+La recta estimada es:
+
+$$
+\widehat{\text{ventas}}_i = `r numm(coef(modelo)[1])` + `r numm(coef(modelo)[2], 4)`\,\text{tv}_i
+$$
+
+Para agregarla al diagrama de dispersión usamos `geom_smooth()` con `method = "lm"`:
+
+```{r}
+#| label: fig-recta
+#| fig-cap: "Recta de regresión estimada para las ventas según la inversión en TV."
+#| fig-width: 6.5
+#| fig-height: 4
+ggplot(publicidad, aes(x = tv, y = ventas)) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  labs(x = "Inversión en TV (miles de US$)", y = "Ventas (miles de unidades)")
+```
+
+## Interpretación de los coeficientes
+
+Interpretar bien los coeficientes es tan importante como estimarlos. Una buena interpretación menciona el contexto del problema, las unidades de medida y que hablamos de valores **promedio**.
+
+### La pendiente
+
+Una unidad de `tv` son mil dólares y una unidad de `ventas` son mil unidades del producto. Entonces, un aumento de $`r numm(coef(modelo)[2], 4)`$ en `ventas` equivale a $`r numm(1000 * coef(modelo)[2], 1)`$ unidades.
+
+::: {.ejemplo data-latex=""}
+Por cada mil dólares adicionales de inversión en publicidad en TV, las ventas promedio estimadas aumentan en `r num(1000 * coef(modelo)[2], 1)` unidades.
+:::
+
+Como la relación es lineal, el cambio es proporcional: con 10 mil dólares más, el aumento promedio estimado es de `r num(10000 * coef(modelo)[2], 0)` unidades.
+
+### La ordenada al origen
+
+::: {.ejemplo data-latex=""}
+En los mercados donde no se invierte en publicidad en TV, las ventas promedio estimadas son de `r num(1000 * coef(modelo)[1], 0)` unidades.
+:::
+
+Antes de interpretar la ordenada hay que hacerse dos preguntas:
+
+1. ¿Tiene sentido que $x$ valga 0 en este problema?
+2. ¿Hay observaciones con valores de $x$ cercanos a 0?
+
+Acá las dos respuestas son afirmativas: es posible no invertir en TV, y en la muestra hay inversiones desde `r num(min(publicidad$tv), 1)` mil dólares. En otros casos, la ordenada solo sirve para ubicar la recta. Si explicáramos el peso de una persona a partir de su altura, por ejemplo, hablar del peso medio de quienes miden 0 cm no tendría sentido.
+
+::: {.info data-latex=""}
+Que haya relación entre las variables no implica **causalidad**. Los datos son observacionales: los mercados con más inversión en TV podrían diferir en otras cosas, como su tamaño. Por eso conviene decir que un aumento de la inversión "está asociado" con un aumento de las ventas promedio.
+:::
+
+## Valores ajustados y residuos en R
+
+Con `fitted()` obtenemos los valores ajustados y con `residuals()`, los residuos:
+
+```{r}
+publicidad |>
+  select(tv, ventas) |>
+  mutate(ajustado = fitted(modelo), residuo = residuals(modelo)) |>
+  head(3)
+```
+
+```{r}
+#| include: false
+f1 <- fitted(modelo)[[1]]; r1 <- residuals(modelo)[[1]]
+stopifnot(r1 > 0)
+```
+
+En el primer mercado se invirtieron `r num(publicidad$tv[1], 1)` mil dólares en TV y se vendieron `r num(publicidad$ventas[1], 1)` mil unidades. El modelo estima `r num(f1)`, así que el residuo es $`r numm(publicidad$ventas[1], 1)` - `r numm(f1)` = `r numm(r1)`$. Como es positivo, el modelo subestima las ventas de ese mercado.
+
+También podemos verificar que los residuos suman cero, salvo por el redondeo de la computadora:
+
+```{r}
+round(sum(residuals(modelo)), 10)
+```
+
+## Estimación de la variancia de los errores
+
+Queda un parámetro por estimar: $\sigma^2$, la variancia de los errores, que mide cuánto se dispersan las observaciones alrededor de la recta poblacional. Como no observamos los errores, usamos los residuos.
+
+::: {.concepto data-latex=""}
+La **suma de cuadrados del error** es $SCE = \sum_{i=1}^{n} e_i^2 = \sum_{i=1}^{n}(y_i - \hat{y}_i)^2$. A partir de ella estimamos la variancia de los errores:
+
+$$
+\hat\sigma^2 = \frac{SCE}{n-2}
+$$
+
+Su raíz cuadrada es el **error estándar residual**:
+
+$$
+EER = \hat\sigma = \sqrt{\frac{SCE}{n-2}}
+$$
+:::
+
+Dividimos por $n - 2$, y no por $n$, porque para calcular los residuos ya tuvimos que estimar dos parámetros, $\beta_0$ y $\beta_1$. Decimos que quedan $n-2$ **grados de libertad**.
+
+```{r}
+SCE <- sum(residuals(modelo)^2)
+n <- nrow(publicidad)
+
+sqrt(SCE / (n - 2))
+sigma(modelo)
+```
+
+La función `sigma()` devuelve directamente el error estándar residual, que en este caso es de `r num(sigma(modelo))` miles de unidades. En el próximo capítulo lo vamos a usar para medir la precisión de las estimaciones y la calidad del ajuste.

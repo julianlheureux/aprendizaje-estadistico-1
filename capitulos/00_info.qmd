@@ -1,0 +1,27 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Información general sobre la asignatura {.unnumbered}
+
+## Carga horaria y cursado
+
+La asignatura es obligatoria, cuatrimestral y tiene 112 horas. Cada semana hay una clase teórica, una clase práctica en el laboratorio de computación y una clase de consulta virtual.
+
+## Evaluación
+
+Hay dos exámenes parciales, un recuperatorio y un examen integrador opcional para la promoción. Todos son individuales y se aprueban con 6 o más.
+
+| Condición | Requisito |
+|:--|:--|
+| **Regular** | 6 o más en ambos parciales. Se puede recuperar uno. |
+| **Promovido** | 7 o más en ambos parciales y 6 o más en el examen integrador. |
+| **Libre** | Menos de 6 en ambos parciales, o no aprobar el recuperatorio. |
+
+El detalle completo está en el programa de la asignatura.
+
+## Cronograma
+
+::: {.en-construccion data-latex=""}
+Falta agregar el cronograma 2027.
+:::

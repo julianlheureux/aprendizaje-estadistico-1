@@ -1,0 +1,17 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Regresión lineal múltiple
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Planteo del modelo, supuestos y notación matricial.
+- Estimación por mínimos cuadrados e interpretación de los coeficientes.
+- Partición de la suma de cuadrados. Test de regresión y tests parciales.
+- Interacción entre predictores cuantitativos.
+- Predicción.

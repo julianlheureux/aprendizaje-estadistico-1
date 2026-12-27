@@ -1,0 +1,14 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# De la regresión lineal a los MLG
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Limitaciones del modelo lineal con respuestas no normales.
+- Componentes de un modelo lineal generalizado.

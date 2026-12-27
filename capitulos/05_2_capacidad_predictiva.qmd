@@ -1,0 +1,14 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Capacidad predictiva y validación cruzada
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Criterios para evaluar la capacidad predictiva.
+- Validación cruzada.

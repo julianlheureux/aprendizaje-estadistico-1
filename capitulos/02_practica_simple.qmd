@@ -1,0 +1,138 @@
+---
+number-sections: false
+---
+
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Práctica: Regresión lineal simple
+
+::: {.info data-latex=""}
+Las bases de datos están en los paquetes `ISLR`, `openintro` y `MASS`. Si no los tenés, instalalos con `install.packages()`. Para empezar conviene el **Ejercicio 6**, que tiene pocos datos y se resuelve a mano.
+:::
+
+## Ejercicio 1
+
+La empresa **AutoMotion S.A.**, dedicada al diseño y comercialización de vehículos de uso urbano y familiar, está evaluando estrategias para mejorar la eficiencia energética de sus modelos, en respuesta a las exigencias del mercado y a las regulaciones ambientales vigentes.
+
+La gerencia de desarrollo solicita un estudio de la relación entre la eficiencia en el consumo de combustible y la potencia del motor de los automóviles, para evaluar de qué manera las características técnicas de los vehículos influyen en dicha eficiencia.
+
+Se dispone de la base de datos `Auto`, del paquete `ISLR`, con información de distintos modelos de automóviles. Entre las variables relevadas se destacan:
+
+- `mpg`: **millas por galón**. Mide la eficiencia del consumo de combustible, es decir, la distancia recorrida por unidad de combustible. Valores más altos indican mayor eficiencia (menor consumo).
+- `horsepower`: **potencia del motor**, en caballos de fuerza (HP).
+
+a. Identificar el tipo de variable y la escala de medición de `mpg`. Describir su distribución (forma, simetría, posibles valores atípicos, etc.). Describir la potencia del motor de manera análoga.
+b. ¿Cuál de las variables debe modelarse como respuesta y cuál como explicativa? Fundamentar.
+c. Mediante un diagrama de dispersión, analizar la relación entre ambas variables. ¿Existe relación aparente? ¿Es positiva o negativa? ¿Resulta razonable utilizar un modelo lineal?
+d. Calcular e interpretar los coeficientes de correlación de Pearson y de Spearman. Comparar los resultados obtenidos.
+e. Ajustar un modelo de regresión lineal simple y graficarlo junto a los datos. Interpretar los coeficientes estimados en términos del problema.
+f. Indicar si existe una relación estadísticamente significativa entre la eficiencia del combustible y la potencia del motor, utilizando la prueba $t$ para la pendiente.
+g. Construir un intervalo de confianza del 95% para la pendiente del modelo. Interpretarlo.
+h. Construir el cuadro ANOVA correspondiente al modelo ajustado. Probar la significación de la regresión utilizando la estadística $F$. Comparar los resultados con los del ítem f.
+i. Calcular el error estándar residual (EER) del modelo e interpretarlo en el contexto del problema.
+j. ¿Qué porcentaje de la variación total de las millas por galón es explicada por la regresión?
+k. Estimar el valor medio esperado de millas por galón para los automóviles con potencia de 98 HP. ¿Qué valores de eficiencia se observaron en la muestra para esa potencia? Comparar. ¿Cómo se denomina la diferencia entre ellos?
+l. Estimar el valor medio esperado de millas por galón para los automóviles con potencia de 250 HP. Compararlo con el del ítem anterior, indicar si es una interpolación o una extrapolación y comentar la validez de la estimación.
+m. Construir un intervalo de confianza del 95% para el valor medio esperado de millas por galón cuando la potencia es de 98 HP. Interpretarlo en función del problema.
+n. Construir un intervalo de predicción del 95% para las millas por galón de un automóvil individual con potencia de 98 HP. Compararlo con el intervalo del ítem anterior.
+
+## Ejercicio 2
+
+La empresa **RetailMarket**, dedicada a la comercialización minorista de productos infantiles y artículos para el hogar, está analizando las ventas de sillas infantiles para automóviles en sus distintos puntos de venta, con el objetivo de optimizar sus estrategias comerciales y de precios.
+
+La gerencia comercial solicita un estudio de la relación entre el precio del producto y el volumen de ventas, para evaluar cómo las políticas de precios influyen en la demanda.
+
+Se dispone de la base de datos `Carseats`, del paquete `ISLR`, con información de 400 locales comerciales. Entre las variables relevadas se destacan:
+
+- `Sales`: **ventas** de sillas para automóvil (en miles de unidades).
+- `Price`: **precio** de venta (en dólares).
+
+a. Realizar un análisis exploratorio de la relación entre las ventas y el precio, describiendo la forma, la dirección y la intensidad de la asociación observada.
+b. Cuantificar y analizar la intensidad de la relación lineal entre ambas variables, discutiendo la coherencia entre los resultados numéricos y la evidencia gráfica.
+c. Plantear, estimar e interpretar un modelo de regresión lineal simple que permita explicar las ventas a partir del precio, analizando el significado de sus parámetros en el contexto del problema.
+d. Construir un intervalo de confianza del 95% para el coeficiente asociado al precio e interpretar su significado.
+e. Analizar la significación estadística del coeficiente asociado al precio, formulando las hipótesis correspondientes e interpretando los resultados en términos del problema.
+f. Interpretar el coeficiente de determinación del modelo y discutir su utilidad como medida de la calidad del ajuste.
+g. Utilizar el modelo ajustado para estimar el valor medio esperado de ventas cuando el precio es de 120 dólares, e interpretar el resultado.
+
+## Ejercicio 3
+
+En estudios ecológicos y de conservación se busca minimizar el tiempo de manipulación de los animales silvestres, para reducir su estrés y el riesgo de lesiones. Algunas mediciones corporales requieren inmovilizar al animal durante más tiempo y pueden ser imprecisas en condiciones de campo.
+
+En un estudio realizado en Australia se registraron datos de 104 zarigüeyas, que se presentan en la base `possum` del paquete `openintro`. Entre las variables medidas se encuentran:
+
+- `total_l`: **longitud total del cuerpo** (en cm), que puede medirse rápidamente.
+- `head_l`: **longitud de la cabeza** (en mm), cuya medición es más delicada y requiere mayor manipulación.
+- `sex`: **sexo** de la zarigüeya.
+
+El objetivo es evaluar si la longitud total del cuerpo puede utilizarse para estimar adecuadamente la longitud de la cabeza, y así reducir la necesidad de medirla directamente en futuros trabajos de campo.
+
+a. Ajustar un modelo de regresión lineal simple y probar la significación de la regresión.
+b. Interpretar el intercepto del modelo y discutir si posee una interpretación realista en el contexto del estudio.
+c. Interpretar la pendiente del modelo en el contexto del estudio.
+d. Evaluar la bondad de ajuste del modelo.
+e. Estimar la longitud media esperada de la cabeza de las zarigüeyas con longitud total de 80 cm e interpretar el resultado.
+f. Para una zarigüeya con longitud total de 85 cm, cuya longitud de la cabeza fue de 92 mm, calcular la longitud media estimada por el modelo y determinar el residuo correspondiente.
+g. Determinar el residuo correspondiente a una observación con longitud total de 95,5 cm y longitud de la cabeza de 94 mm. ¿El modelo sobreestima o subestima la observación?
+h. ¿Es apropiado utilizar este modelo para estimar la longitud media esperada de la cabeza de las zarigüeyas con longitud total de 120 cm? Justificar.
+i. Realizar un gráfico de dispersión entre la longitud de la cabeza y la longitud total del cuerpo, discriminando por sexo. ¿La inclusión de esta variable podría mejorar el modelo? Explicar brevemente.
+
+## Ejercicio 4
+
+En el ámbito de la educación superior se busca identificar los factores que influyen en la asignación de becas, con el objetivo de optimizar los procesos de evaluación y planificación institucional.
+
+Se realizó un estudio en una universidad de Illinois a partir de una muestra aleatoria de 50 estudiantes de primer año. Los datos están en la base `elmhurst`, del paquete `openintro`, e incluyen las siguientes variables:
+
+- `family_income`: **ingreso familiar anual** (en miles de dólares), según la información declarada por las familias.
+- `gift_aid`: **ayuda financiera en forma de becas** (en miles de dólares).
+
+El objetivo es analizar la relación entre el ingreso familiar y el monto de la beca recibida, evaluando si el ingreso es un predictor adecuado de la ayuda financiera otorgada.
+
+a. Examinar el grado de asociación entre el ingreso familiar y el monto de la beca mediante el coeficiente de correlación y gráficos apropiados. Describir la naturaleza de la relación observada.
+b. Ajustar un modelo de regresión lineal y graficarlo junto a los datos. Evaluar si el ingreso familiar es un predictor significativo del monto de la beca mediante una prueba de hipótesis para la pendiente.
+c. Calcular las estimaciones de los coeficientes del modelo a partir de las medidas resumen de las variables involucradas.
+d. Interpretar el coeficiente de determinación.
+e. Estimar el monto promedio de la beca para los estudiantes cuyas familias declararon un ingreso anual de 150 mil dólares.
+
+## Ejercicio 5
+
+Una consultora inmobiliaria desea estudiar los factores que influyen en el valor de las viviendas en distintos barrios de la ciudad de Boston. Para ello dispone de la base de datos `Boston`, del paquete `MASS`, con información socioeconómica y urbanística de 506 barrios:
+
+- `medv`: mediana del valor de las viviendas (en miles de dólares).
+- `crim`: tasa de criminalidad per cápita.
+- `nox`: contaminación (concentración de óxidos de nitrógeno).
+- `rm`: número medio de habitaciones por vivienda.
+- `age`: antigüedad (porcentaje de viviendas construidas antes de 1940).
+- `dis`: distancia a centros de empleo.
+- `lstat`: porcentaje de población de nivel socioeconómico bajo.
+
+En una primera etapa exploratoria, se decide analizar la relación entre el valor de las viviendas y cada variable explicativa por separado.
+
+a. A partir del análisis gráfico de la relación entre el valor de las viviendas y cada una de las variables explicativas, discutir en qué casos resulta razonable suponer una relación lineal y en cuáles podrían observarse desviaciones de dicho supuesto.
+b. Ajustar, para cada variable explicativa, un modelo de regresión lineal simple con el valor de las viviendas como respuesta, e identificar cuáles de las asociaciones resultan estadísticamente significativas.
+c. Comparar los modelos obtenidos en términos de su capacidad explicativa.
+d. Discutir brevemente las limitaciones de estudiar por separado cada uno de los factores que influyen sobre el valor de las viviendas y explicar por qué podría ser necesario considerar modelos más complejos.
+
+## Ejercicio 6 (para hacer a mano) {#sec-ejercicio-a-mano}
+
+Un docente quiere estudiar la relación entre las horas semanales dedicadas al estudio ($x$) y la nota obtenida en un parcial ($y$). Los datos de 6 estudiantes, inventados para este ejercicio, son:
+
+| Estudiante | 1 | 2 | 3 | 4 | 5 | 6 |
+|:--|--:|--:|--:|--:|--:|--:|
+| Horas ($x$) | 1 | 2 | 3 | 5 | 6 | 7 |
+| Nota ($y$) | 3 | 5 | 4 | 7 | 6 | 8 |
+
+Resolver con lápiz, papel y calculadora:
+
+a. Realizar el diagrama de dispersión y describir la relación.
+b. Calcular $\bar{x}$, $\bar{y}$, $\sum(x_i-\bar{x})^2$, $\sum(y_i-\bar{y})^2$ y $\sum(x_i-\bar{x})(y_i-\bar{y})$.
+c. Calcular el coeficiente de correlación de Pearson.
+d. Estimar $\beta_0$ y $\beta_1$ por mínimos cuadrados. Escribir la recta estimada, agregarla al gráfico e interpretar la pendiente.
+e. Calcular los valores ajustados y los residuos. Verificar que los residuos suman cero.
+f. Calcular $SCT$, $SCR$ y $SCE$ y armar el cuadro ANOVA.
+g. Calcular el $EER$ y el $R^2$. Interpretarlos.
+h. Probar la significación de la pendiente con $\alpha = 0{,}05$, sabiendo que $t_{4;\,0{,}975} = 2{,}776$. Verificar que $F = t^2$.
+i. Construir un intervalo de confianza del 95% para $\beta_1$.
+j. Verificar todos los resultados con R.

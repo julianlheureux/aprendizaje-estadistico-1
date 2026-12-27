@@ -1,0 +1,248 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/estilo.R")
+```
+
+# El ciclo PPDAC y los modelos {#sec-ppdac}
+
+::: {.presentacion-capitulo data-latex=""}
+Un modelo es una pieza dentro de una investigación. En este capítulo recorremos sus etapas con el ciclo PPDAC, las aplicamos a un ejemplo y vemos qué distingue a un modelo estadístico de una relación exacta.
+:::
+
+## El ciclo PPDAC
+
+Es tentador recibir una base de datos y ponerse a ajustar modelos. Pero si la pregunta no está clara o los datos no sirven para responderla, ningún modelo lo soluciona.
+
+El **ciclo PPDAC** organiza una investigación estadística en cinco etapas: **P**roblema, **P**lan, **D**atos, **A**nálisis y **C**onclusiones. Fue propuesto por MacKay y Oldford (1994) y difundido por Wild y Pfannkuch (1999) en su trabajo sobre el pensamiento estadístico.
+
+```{r}
+#| echo: false
+#| label: fig-ppdac
+#| fig-cap: "Las etapas del ciclo PPDAC."
+#| fig-width: 6
+#| fig-height: 4.6
+etapas <- c("Problema", "Plan", "Datos", "Análisis", "Conclusiones")
+ang <- pi / 2 - 2 * pi * (0:4) / 5
+nodos <- data.frame(etapa = etapas, x = cos(ang) * 1.25, y = sin(ang))
+arcos <- do.call(rbind, lapply(1:5, function(i) {
+  t <- seq(ang[i] - 0.42, ang[i] - 2 * pi / 5 + 0.42, length.out = 30)
+  data.frame(id = i, x = cos(t) * 1.25, y = sin(t))
+}))
+ggplot() +
+  geom_path(data = arcos, aes(x, y, group = id), colour = celeste, linewidth = 1.3,
+            arrow = arrow(length = unit(0.14, "inches"), type = "closed")) +
+  geom_label(data = nodos, aes(x, y, label = etapa), fill = azul, colour = "white", size = 4.6,
+             fontface = "bold", label.padding = unit(0.5, "lines")) +
+  coord_equal(xlim = c(-1.75, 1.75), ylim = c(-1.05, 1.2)) + theme_void()
+```
+
+### Problema
+
+Se define qué se quiere saber. Las tareas principales son:
+
+- comprender el contexto, muchas veces conversando con quienes conocen el tema;
+- fijar el objetivo del estudio;
+- formular una **pregunta** concreta, que pueda responderse con datos.
+
+"Estudiar el tránsito" no es una pregunta. "¿Los accidentes en la ciudad son más frecuentes los días de lluvia?" sí lo es.
+
+### Plan
+
+Se decide cómo responder la pregunta:
+
+- cuál es la población en estudio y cómo se elige la muestra;
+- qué variables se van a medir, cómo y con qué instrumento;
+- qué tipo de estudio se va a hacer;
+- qué métodos de análisis se piensan usar.
+
+::: {.concepto data-latex=""}
+En un **estudio experimental**, quien investiga asigna las condiciones que se comparan, en lo posible al azar. En un **estudio observacional**, se limita a registrar lo que ocurre.
+:::
+
+La diferencia es clave para las conclusiones. Un experimento bien diseñado permite hablar de **causas**. En un estudio observacional encontramos **asociaciones**, que podrían deberse a variables de confusión como las que mencionamos en la @sec-roles.
+
+### Datos
+
+Se obtienen y se preparan los datos:
+
+- recolección o búsqueda en fuentes existentes;
+- unión de información de distintas fuentes;
+- control de inconsistencias, como una edad negativa o una fecha imposible;
+- tratamiento de datos faltantes;
+- creación de variables nuevas a partir de las originales.
+
+Suele ser la etapa que más tiempo lleva, y los errores que se escapan acá se arrastran hasta el final.
+
+### Análisis
+
+Se exploran los datos y se aplican los métodos elegidos:
+
+- análisis descriptivo y gráficos;
+- ajuste de modelos y evaluación de sus supuestos;
+- análisis no planificados, que surgen de lo que se va encontrando.
+
+La mayor parte de esta materia transcurre en esta etapa. Los análisis no planificados son valiosos para generar preguntas nuevas, pero conviene informarlos como tales: si buscamos mucho, siempre vamos a encontrar algún patrón por azar.
+
+### Conclusiones
+
+Se responde la pregunta inicial:
+
+- se interpretan los resultados **en términos del problema**, no de los coeficientes;
+- se reconocen las limitaciones del estudio;
+- se comunican los hallazgos a quienes los necesitan.
+
+::: {.info data-latex=""}
+Es un **ciclo**, no una lista de pasos. Las conclusiones suelen abrir preguntas nuevas, y en la práctica también se vuelve atrás: al analizar podemos descubrir que falta una variable o que la pregunta estaba mal planteada.
+:::
+
+## Un recorrido completo
+
+```{r}
+#| include: false
+piel <- read.csv("datos/cancer_piel.csv")
+```
+
+Un grupo de investigación quiere evaluar si la mortalidad por cáncer de piel en distintas localidades está relacionada con su distancia al ecuador. Recorramos las etapas.
+
+**Problema.** El cáncer de piel se asocia con la exposición excesiva a la radiación ultravioleta, que es mayor cerca del ecuador. La pregunta es: ¿las localidades más cercanas al ecuador tienen mayor mortalidad por cáncer de piel? La hipótesis es que sí.
+
+**Plan.** Es un estudio **observacional**: no podemos asignar una latitud a cada localidad. La unidad de análisis es la localidad, y se miden dos variables:
+
+- `latitud`: distancia al ecuador, en grados (explicativa, cuantitativa continua);
+- `mortalidad`: muertes por cáncer de piel cada 100 mil habitantes (respuesta, cuantitativa continua).
+
+Como la respuesta es cuantitativa y queremos comprender la relación, es un problema de **regresión** con un objetivo de **inferencia**.
+
+**Datos.** El estudio relevó 49 localidades. Acá trabajamos con `r nrow(piel)` de ellas, que podés descargar desde [este enlace](../datos/cancer_piel.csv).
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+piel <- read.csv("datos/cancer_piel.csv")
+head(piel)
+```
+
+Un primer control: ¿hay datos faltantes? ¿Los valores son posibles?
+
+```{r}
+colSums(is.na(piel))
+
+piel |>
+  select(latitud, mortalidad) |>
+  summary()
+```
+
+No falta ningún dato, y las latitudes están entre 0 y 90 grados, como corresponde.
+
+**Análisis.** Como las dos variables son cuantitativas, usamos un diagrama de dispersión:
+
+```{r}
+#| label: fig-piel
+#| fig-cap: "Mortalidad por cáncer de piel según la latitud de la localidad."
+#| fig-width: 6.5
+#| fig-height: 4
+ggplot(piel, aes(x = latitud, y = mortalidad)) +
+  geom_point(size = 2) +
+  labs(x = "Latitud (grados)", y = "Mortalidad (cada 100 mil habitantes)")
+```
+
+A medida que nos alejamos del ecuador, la mortalidad tiende a disminuir. La relación no es exacta: por ejemplo, hay tres localidades con latitud 39 y mortalidades de 14,9, 17,7 y 20.
+
+**Conclusiones.** En estas localidades, una mayor distancia al ecuador se asocia con una menor mortalidad, en línea con la hipótesis. Quedan preguntas abiertas que dan inicio a otra vuelta del ciclo: ¿cuánto disminuye la mortalidad por cada grado de latitud?, ¿con qué precisión podemos decirlo? Para responderlas necesitamos un modelo, y es lo que haremos en la Unidad 2.
+
+::: {.info data-latex=""}
+Los datos son de **localidades**, no de personas. Que una localidad tenga mayor mortalidad no nos dice qué riesgo tiene cada habitante. Trasladar a los individuos una conclusión obtenida con grupos es un error conocido como **falacia ecológica**.
+:::
+
+## Relaciones funcionales y estadísticas {#sec-relaciones}
+
+El ejemplo anterior deja una idea importante: saber la latitud ayuda a conocer la mortalidad, pero no la determina. Podemos distinguir dos tipos de relaciones entre variables.
+
+::: {.concepto data-latex=""}
+En una **relación funcional**, el valor de $X$ determina exactamente el de $Y$:
+
+$$Y = f(X)$$
+
+En una **relación estadística**, $X$ aporta información sobre $Y$, pero no la determina. Los puntos se dispersan alrededor de una tendencia:
+
+$$Y = f(X) + \varepsilon$$
+:::
+
+```{r}
+#| echo: false
+#| label: fig-relaciones
+#| fig-cap: "Una relación funcional y una estadística. Los datos de estudiantes son simulados."
+#| fig-width: 8.5
+#| fig-height: 3.6
+temp <- data.frame(c = seq(-10, 40, 5)); temp$f <- 9 / 5 * temp$c + 32
+set.seed(21)
+notas <- data.frame(horas = round(runif(30, 1, 15), 1))
+notas$nota <- pmin(10, pmax(1, 3.2 + 0.4 * notas$horas + rnorm(30, 0, 1)))
+(ggplot(temp, aes(c, f)) + geom_line(colour = celeste, linewidth = 1.2) + geom_point(size = 2) +
+    labs(title = "Funcional", x = "Grados Celsius", y = "Grados Fahrenheit")) +
+  (ggplot(notas, aes(horas, nota)) + geom_smooth(method = "lm", formula = y ~ x, se = FALSE) + geom_point(size = 2) +
+     labs(title = "Estadística", x = "Horas de estudio", y = "Nota del parcial"))
+```
+
+::: {.ejemplo data-latex=""}
+**Relaciones funcionales:**
+
+- La temperatura en Fahrenheit según la temperatura en Celsius: $F = \frac{9}{5}C + 32$.
+- El total de una compra de unidades que cuestan \$100: $Y = 100X$.
+- La longitud de una circunferencia según su diámetro: $L = \pi D$.
+
+**Relaciones estadísticas:**
+
+- La nota de un parcial según las horas de estudio.
+- El consumo eléctrico de un hogar según la temperatura exterior.
+- La mortalidad por cáncer de piel según la latitud.
+:::
+
+## ¿Qué es un modelo? {#sec-que-es-modelo}
+
+::: {.concepto data-latex=""}
+Un **modelo** es una representación simplificada del mecanismo que genera los datos. Según el tipo de relación que describe, puede ser:
+
+- **determinístico**, si la relación es funcional;
+- **estadístico** (o estocástico), si incluye un error aleatorio.
+:::
+
+"Simplificada" es la palabra clave. Un mapa a escala 1:1 no serviría para orientarse: es útil justamente porque deja afuera casi todo. Con los modelos pasa lo mismo. No les pedimos que sean verdaderos, sino que capten lo importante para nuestra pregunta. El estadístico George Box lo resumió en una idea muy repetida: todos los modelos están equivocados, pero algunos son útiles.
+
+El término $\varepsilon$ no es una falla del modelo, sino parte de él. Reúne:
+
+- variables que influyen en $Y$ y que no incluimos, o ni siquiera conocemos;
+- errores de medición;
+- la variabilidad propia de lo que estudiamos.
+
+Lo que distingue a la estadística es que no ignora ese error: lo modela. Al hacer supuestos sobre su comportamiento podemos decir no solo cuánto vale una estimación, sino también **cuánta confianza** merece.
+
+::: {.ejercicio data-latex=""}
+En el modelo del tiempo de llegada de un pedido, mencioná tres factores concretos que quedarían dentro de $\varepsilon$ si solo usáramos la distancia como variable explicativa. ¿Cuáles podríamos medir e incorporar al modelo?
+:::
+
+## Para cerrar
+
+En esta unidad vimos que:
+
+- el aprendizaje estadístico busca estimar la función $f$ en $Y = f(X) + \varepsilon$;
+- el tipo de respuesta y el objetivo orientan la elección del modelo;
+- el modelo se inserta en un ciclo que empieza con una pregunta y termina con una respuesta en los mismos términos;
+- los modelos estadísticos describen una tendencia y también la incertidumbre que la rodea.
+
+En la Unidad 2 ponemos todo esto en marcha con el modelo más simple y más usado: una recta.
+
+```{r}
+#| include: false
+# Controles de lo que se afirma en el texto
+stopifnot(
+  !anyNA(piel), cor(piel$latitud, piel$mortalidad) < -0.6,
+  identical(sort(piel$mortalidad[piel$latitud == 39]), c(14.9, 17.7, 20))
+)
+```

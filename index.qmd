@@ -1,0 +1,57 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+::: welcome
+# Bienvenida {.unnumbered .unlisted}
+:::
+
+## ¡Hola!
+
+Te damos la bienvenida a **Aprendizaje Estadístico 1**, una asignatura del segundo año del Ciclo de Formación Técnica en Estadística y Ciencia de Datos de la Universidad Nacional de Rosario.
+
+En esta materia vas a aprender a construir modelos que explican o predicen una variable a partir de otras. El punto de partida es la **regresión lineal**. A partir de ella vamos a incorporar otros tipos de predictores, a comparar y elegir modelos, y a trabajar con respuestas que no son normales o con relaciones que no son lineales.
+
+El enfoque es práctico: cada tema se presenta con un problema, y el código en R que lo resuelve está a la vista para que puedas copiarlo, ejecutarlo y modificarlo. Pero ajustar un modelo es apenas una parte del trabajo. También queremos que puedas decidir qué modelo conviene, revisar si es razonable, interpretar lo que dice y reconocer lo que no puede decir.
+
+## Estructura del libro
+
+El libro se organiza en **unidades**, que se corresponden con las del programa de la asignatura. Cada una tiene capítulos de teoría, una práctica y una autoevaluación. A lo largo del texto vas a encontrar estos recuadros:
+
+::: {.presentacion-capitulo data-latex=""}
+Esto es la presentación de una unidad o un capítulo.
+:::
+
+::: {.ejemplo data-latex=""}
+Esto es un ejemplo.
+:::
+
+::: {.ejercicio data-latex=""}
+Esto es un ejercicio.
+:::
+
+::: {.concepto data-latex=""}
+Esto es una definición.
+:::
+
+::: {.info data-latex=""}
+Esto es una idea fundamental para tener en cuenta.
+:::
+
+::: {.comentario data-latex=""}
+Esto es un comentario adicional, que puede dejarse para una segunda lectura.
+:::
+
+## Cómo ejecutar el código
+
+Los ejemplos usan R y los paquetes `dplyr`, `ggplot2` y `patchwork`. Si no los tenés, instalalos una única vez:
+
+```r
+install.packages(c("dplyr", "ggplot2", "patchwork"))
+```
+
+Los datos se leen desde una carpeta llamada `datos`. Para que el código funcione sin cambios, creá un proyecto de RStudio y guardá los archivos en una carpeta con ese nombre dentro del proyecto. Los colores de los gráficos del libro se definen aparte, así que los tuyos van a verse un poco distintos.
+
+## Licencia
+
+Este libro adhiere a la licencia [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.es). Podés copiar, distribuir y adaptar este material, incluso con fines comerciales, siempre que des el crédito correspondiente a sus autores e indiques si hiciste cambios.

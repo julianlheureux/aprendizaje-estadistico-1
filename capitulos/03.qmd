@@ -1,0 +1,9 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Unidad 3. Predictores cualitativos en los modelos lineales
+
+::: {.presentacion-capitulo data-latex=""}
+Hasta acá los predictores fueron cuantitativos. En esta unidad incorporamos predictores cualitativos (factores) y estudiamos qué significa que dos predictores interactúen.
+:::

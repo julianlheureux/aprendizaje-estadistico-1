@@ -1,0 +1,122 @@
+---
+number-sections: false
+---
+
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Práctica: Introducción al aprendizaje estadístico
+
+## Ejercicio 1
+
+Para cada una de las siguientes variables, determinar su tipo y la escala de medición correspondiente.
+
+a. Distancia recorrida por un repartidor en una jornada laboral (en km).
+b. Resultado de un partido (ganó / empató / perdió).
+c. Tiempo diario de uso del teléfono celular (en minutos).
+d. Calificación otorgada a una película en una plataforma digital (1 a 5 estrellas).
+e. Número de mensajes enviados por día en una aplicación de mensajería.
+f. Temperatura ambiente registrada durante el día (en °C).
+g. Temperatura de un gas en un laboratorio (en Kelvin).
+h. Año actual del calendario gregoriano.
+
+## Ejercicio 2
+
+Indicar si las siguientes afirmaciones son verdaderas o falsas. Justificar en todos los casos.
+
+a. El objetivo principal del aprendizaje estadístico supervisado es estimar una función desconocida $f$ que relacione las variables explicativas con la variable respuesta a partir de los datos observados.
+b. La función verdadera $f$ es conocida en la práctica y solo debe ser ajustada con datos.
+c. La elección del modelo estadístico no depende de si nuestro objetivo es inferencial, de predicción o ambos.
+d. Un modelo estadístico perfecto permitiría eliminar completamente el error aleatorio.
+e. En un problema de clasificación, la variable respuesta siempre es numérica.
+f. Una relación funcional implica que una variable queda determinada exactamente por otra, sin error.
+
+## Ejercicio 3
+
+**Parte 1.** Explicar brevemente qué se entiende por aprendizaje supervisado y por aprendizaje no supervisado.
+
+**Parte 2.** Para cada una de las siguientes situaciones, indicar si se trata de un problema de aprendizaje supervisado o no supervisado. Justificar brevemente.
+
+a. En un laboratorio clínico se miden distintas características de muestras de sangre de pacientes. A partir de estos datos, se desea predecir el riesgo de que un paciente sufra una reacción adversa severa frente a un determinado medicamento, con el fin de evitar su administración en pacientes de alto riesgo.
+b. Una empresa desea realizar una campaña de marketing directo y busca identificar qué individuos responderán positivamente a un correo promocional, en función de variables demográficas como edad, ingresos, nivel educativo y zona de residencia.
+c. Una plataforma de streaming analiza los patrones de visualización de sus usuarios con el objetivo de agruparlos según sus preferencias, sin contar con etiquetas previas que indiquen tipos de usuario.
+d. Un banco analiza información financiera de sus clientes para predecir si un solicitante de crédito incumplirá o no con los pagos.
+e. Un investigador dispone de una base de datos con información genética y busca descubrir grupos de individuos con perfiles biológicos similares, sin una variable objetivo previamente definida.
+f. Un hospital desea clasificar imágenes médicas como normales o patológicas, utilizando estudios previamente diagnosticados por especialistas.
+g. Un supermercado desea segmentar a sus clientes en grupos con comportamientos de compra similares para diseñar promociones personalizadas.
+h. Una empresa de telecomunicaciones analiza datos históricos de clientes para anticipar qué usuarios cancelarán su servicio en el próximo mes.
+
+## Ejercicio 4
+
+En cada uno de los siguientes escenarios, indicar:
+
+- si corresponde a un problema de clasificación o de regresión;
+- si el objetivo principal es la inferencia o la predicción;
+- los valores de $n$ (número de observaciones) y $p$ (número de variables explicativas).
+
+a. Se recolectaron datos de las 500 empresas más grandes de los Estados Unidos. Para cada una se registraron la ganancia, el número de empleados, el sector de actividad y el salario del CEO. El objetivo es analizar qué factores influyen en el salario del CEO, con el fin de comprender su relación con las características de las empresas.
+b. Se está evaluando el lanzamiento de un nuevo producto y se desea determinar si tendrá éxito o fracaso en el mercado. Para ello, se recolectaron datos de 20 productos similares lanzados previamente. Para cada uno se registró si el resultado fue exitoso o no, así como el precio del producto, el presupuesto destinado a marketing, el precio de la competencia y otras diez variables relevantes.
+c. Se desea predecir el porcentaje de variación del tipo de cambio USD/Euro en función de las variaciones semanales de los principales mercados bursátiles internacionales. Para ello, se recolectaron datos semanales de todo el año 2025 (52 semanas). En cada semana se registró el porcentaje de cambio del tipo de cambio USD/Euro, del mercado estadounidense, del mercado británico y del mercado alemán.
+
+*Adaptado de los ejercicios del capítulo 2 de James et al. (2021).*
+
+## Ejercicio 5
+
+**Parte 1.** Indicar si las siguientes afirmaciones son verdaderas o falsas. Justificar en todos los casos.
+
+a. En el ciclo PPDAC, la etapa de análisis debe comenzar una vez que los datos han sido recolectados, sin necesidad de una planificación previa.
+b. El ciclo PPDAC es un proceso lineal que se recorre una sola vez.
+c. La etapa *Plan* incluye decidir qué variables medir, cómo obtener los datos y qué tipo de análisis se realizará.
+d. Un buen análisis estadístico puede compensar un mal diseño del plan de recolección de datos.
+
+**Parte 2.** Un municipio desea analizar los factores que influyen en los accidentes de tránsito en la ciudad. Describir cómo se aplicaría cada una de las etapas del ciclo PPDAC.
+
+**Parte 3.** Dadas las siguientes situaciones, indicar en qué etapa del ciclo PPDAC se comete el error. Justificar.
+
+a. Se recolectaron cientos de variables sin tener claro qué se desea investigar.
+b. Se aplican modelos estadísticos complejos sin comprender el contexto del problema.
+c. Se obtienen conclusiones que no responden a la pregunta inicial.
+d. Se diseña un plan de muestreo sin considerar posibles sesgos.
+
+## Ejercicio 6
+
+En los siguientes escenarios se plantean distintas preguntas de análisis. Para cada una, indicar si el objetivo principal es la inferencia o la predicción.
+
+**Escenario 1.** Un banco dispone de información sobre ingresos, edad, nivel educativo, historial crediticio y comportamiento de pago de sus clientes.
+
+a. ¿Cuál será el monto de deuda futura de un cliente nuevo?
+b. ¿Qué variables influyen más fuertemente en el nivel de endeudamiento?
+c. ¿Cómo cambia, en promedio, la deuda esperada ante un aumento del ingreso mensual?
+
+**Escenario 2.** Una empresa de streaming analiza el comportamiento de sus usuarios.
+
+a. ¿Qué usuarios cancelarán su suscripción el próximo mes?
+b. ¿Qué factores explican que un usuario decida abandonar la plataforma?
+c. ¿Cómo impacta el tiempo de visualización semanal en la probabilidad de cancelación?
+
+**Escenario 3.** Se dispone de datos sobre precios de viviendas y características del entorno.
+
+a. ¿Cuál es el precio esperado de una vivienda nueva dadas sus características?
+b. ¿Cuánto aumenta el valor de una propiedad si tiene vista al río?
+
+## Ejercicio 7
+
+Para cada situación, indicar si la relación entre las variables es funcional o estadística, y justificar.
+
+a. La distancia recorrida por un automóvil que se desplaza a una velocidad constante de 80 km/h en función del tiempo transcurrido.
+b. El salario mensual de una persona en función de su nivel educativo, experiencia laboral y edad.
+c. El área de un círculo en función de su radio.
+d. El monto de ventas diarias de un comercio en función de la temperatura, el día de la semana, las promociones vigentes y la afluencia de público.
+e. El rendimiento académico en función de las horas de estudio.
+
+## Ejercicio 8 (con R)
+
+La base [`pedidos.csv`](../datos/pedidos.csv) contiene los datos simulados que usamos en la @sec-aprendizaje.
+
+a. Leer los datos y revisar cómo interpretó R cada variable. Convertir en factores las que correspondan, respetando el orden de las categorías si lo tienen.
+b. Indicar el rol de cada variable si el objetivo es explicar el tiempo de llegada.
+c. Describir la distribución del tiempo de llegada con medidas resumen y un gráfico apropiado.
+d. Explorar con gráficos la relación del tiempo de llegada con la distancia y con el nivel de tránsito. ¿Por qué no conviene el mismo tipo de gráfico en los dos casos?
+e. Repetir el gráfico de la distancia coloreando los puntos según el nivel de tránsito. ¿Qué se observa?
+f. Formular una pregunta de inferencia y una de predicción que puedan responderse con estos datos.

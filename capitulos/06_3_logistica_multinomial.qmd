@@ -1,0 +1,13 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Regresión logística multinomial
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Estimación, interpretación y diagnóstico.

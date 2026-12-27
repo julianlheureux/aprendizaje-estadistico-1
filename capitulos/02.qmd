@@ -1,0 +1,9 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Unidad 2. Regresión lineal simple y múltiple
+
+::: {.presentacion-capitulo data-latex=""}
+La regresión lineal es el punto de partida del aprendizaje supervisado: con ella vamos a aprender a plantear un modelo, estimarlo, interpretarlo, evaluar su precisión y usarlo para predecir. Todo lo que veamos acá reaparece, con adaptaciones, en las unidades que siguen.
+:::

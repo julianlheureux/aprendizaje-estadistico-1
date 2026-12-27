@@ -1,0 +1,9 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Unidad 5. Bondad de ajuste, selección de modelos y regularización
+
+::: {.presentacion-capitulo data-latex=""}
+Cuando hay muchos modelos posibles, ¿con cuál nos quedamos? Estudiamos criterios para comparar modelos y técnicas que ayudan cuando hay muchos predictores o están muy relacionados entre sí.
+:::

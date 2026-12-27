@@ -1,0 +1,9 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Unidad 1. Introducción al aprendizaje estadístico
+
+::: {.presentacion-capitulo data-latex=""}
+Presentamos qué es el aprendizaje estadístico, qué tipos de problemas permite abordar y cómo se inserta el modelado dentro de una investigación estadística.
+:::

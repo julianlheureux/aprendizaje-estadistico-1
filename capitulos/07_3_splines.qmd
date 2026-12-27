@@ -1,0 +1,15 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Splines y modelos semiparamétricos
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Definición y estimación de la regresión spline.
+- Elección de los nodos.
+- Introducción a los modelos semiparamétricos.

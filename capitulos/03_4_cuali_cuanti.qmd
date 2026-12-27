@@ -1,0 +1,14 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Predictores cualitativos y cuantitativos
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Rectas paralelas y rectas con distinta pendiente.
+- Interacción entre un factor y una variable cuantitativa.

@@ -1,0 +1,284 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/estilo.R")
+```
+
+# ¿Qué es el aprendizaje estadístico? {#sec-aprendizaje}
+
+::: {.presentacion-capitulo data-latex=""}
+En este capítulo vemos qué es el aprendizaje estadístico y para qué sirve. Repasamos los tipos de variables y sus roles, y aprendemos a reconocer si un problema es supervisado o no supervisado, de regresión o de clasificación, y si el objetivo es inferir o predecir.
+:::
+
+## Empecemos con preguntas
+
+Pensá en estas situaciones:
+
+- ¿El tiempo de viaje en colectivo depende del horario?
+- ¿El consumo eléctrico de un hogar depende de la temperatura exterior? ¿Podríamos estimar el consumo del mes que viene?
+- Si aumenta el impuesto al tabaco, ¿baja el consumo de cigarrillos? ¿Cuánto?
+- Pedís comida por una aplicación y te dice "llega en 32 minutos". ¿De dónde sale ese número?
+
+En todas hay algo que queremos **explicar o anticipar** (el tiempo de viaje, el consumo, la demora) y otras características que podrían ayudarnos a hacerlo. En todas, además, la relación no es exacta: el mismo colectivo, a la misma hora, no tarda siempre lo mismo.
+
+::: {.concepto data-latex=""}
+El **aprendizaje estadístico** es un conjunto de métodos para extraer patrones a partir de datos, con el fin de **comprender** relaciones entre variables o de **realizar predicciones**.
+:::
+
+## La idea central: estimar una función {#sec-funcion-f}
+
+Volvamos al pedido de comida. Detrás de esos "32 minutos" hay un modelo que combina información: la distancia al local, cuántos repartidores hay disponibles, si llueve, cómo está el tránsito.
+
+Llamemos $Y$ a la variable que nos interesa, el tiempo de llegada, y $X_1, X_2, \dots, X_p$ a las variables que usamos para explicarla. Suponemos que existe alguna relación entre ellas, que escribimos de forma general:
+
+$$
+Y = f(X_1, X_2, \dots, X_p) + \varepsilon
+$$
+
+donde:
+
+- $f$ es una función fija pero **desconocida**, que representa la información sistemática que las $X$ aportan sobre $Y$;
+- $\varepsilon$ es un **error aleatorio**, con media cero, que reúne todo lo que las $X$ no explican.
+
+::: {.info data-latex=""}
+Casi todo lo que vamos a hacer en esta materia consiste en **estimar $f$ a partir de datos**. Los modelos de cada unidad son distintas maneras de hacerlo.
+:::
+
+Para trabajar con un ejemplo concreto, usamos datos de 120 pedidos de una aplicación de delivery. Son datos **simulados** para este libro, y podés descargarlos desde [este enlace](../datos/pedidos.csv).
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+pedidos <- read.csv("datos/pedidos.csv")
+head(pedidos)
+```
+
+La @fig-pedidos muestra el tiempo de llegada según la distancia. Se ve una tendencia clara, que la recta intenta resumir: es una posible estimación de $f$ usando una sola variable. También se ve que los puntos no caen sobre la recta.
+
+```{r}
+#| label: fig-pedidos
+#| fig-cap: "Tiempo de llegada de los pedidos según la distancia al local, con una estimación de f."
+#| fig-width: 6.5
+#| fig-height: 4
+ggplot(pedidos, aes(x = distancia, y = tiempo)) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  labs(x = "Distancia al local (metros)", y = "Tiempo de llegada (minutos)")
+```
+
+### Dos fuentes de error
+
+Cuando estimamos $f$ obtenemos una función $\hat{f}$, y con ella predecimos: $\hat{Y} = \hat{f}(X)$. Esas predicciones pueden fallar por dos motivos:
+
+- **Error reducible**: $\hat{f}$ no es igual a $f$. Podemos achicarlo con más datos, con mejores variables o con un modelo más adecuado.
+- **Error irreducible**: aunque conociéramos $f$ a la perfección, $Y$ también depende de $\varepsilon$, que no puede predecirse a partir de las $X$. El repartidor pudo haberse encontrado con una calle cortada, y eso no está en los datos.
+
+El error irreducible pone un techo a la precisión que puede tener cualquier modelo. Por eso, un modelo que ajusta los datos a la perfección no es una buena noticia, sino un motivo para sospechar.
+
+## Repaso: tipos de variables {#sec-tipos-variables}
+
+Antes de elegir un modelo hay que saber qué tipo de variables tenemos.
+
+- Las variables **cuantitativas** (o numéricas) expresan cantidades.
+    - **Discretas**: toman valores aislados, en general porque surgen de contar. Por ejemplo, la cantidad de repartidores.
+    - **Continuas**: pueden tomar cualquier valor dentro de un intervalo, en general porque surgen de medir. Por ejemplo, la distancia.
+- Las variables **categóricas** (o cualitativas) expresan cualidades o categorías.
+    - **Nominales**: las categorías no tienen un orden. Por ejemplo, si llueve o no.
+    - **Ordinales**: las categorías tienen un orden natural. Por ejemplo, el nivel de tránsito.
+
+### Escala de medición
+
+En las variables cuantitativas se distinguen, además, dos escalas:
+
+- **De intervalo**: el cero es una convención. Las diferencias tienen sentido, pero los cocientes no. Es el caso de la temperatura en grados Celsius: 0 °C no significa "ausencia de temperatura", y 20 °C no es "el doble de calor" que 10 °C.
+- **De razón**: el cero indica ausencia de lo que se mide. Los cocientes tienen sentido: 10 minutos es el doble de 5.
+
+::: {.ejemplo data-latex=""}
+Clasificamos las variables de los pedidos:
+
+| Variable | Tipo | Escala |
+|:---|:---|:---|
+| Tiempo de llegada (minutos) | Cuantitativa continua | Razón |
+| Distancia al local (metros) | Cuantitativa continua | Razón |
+| Cantidad de repartidores | Cuantitativa discreta | Razón |
+| Temperatura (°C) | Cuantitativa continua | Intervalo |
+| Lluvia (sí / no) | Categórica | Nominal |
+| Nivel de tránsito (bajo, medio, alto) | Categórica | Ordinal |
+
+El tiempo está registrado en minutos enteros, pero sigue siendo una variable continua: el redondeo es una limitación de cómo se midió, no de la variable.
+:::
+
+### En R
+
+R no sabe qué significan los datos: hay que decírselo. Por ejemplo, leyó `lluvia` y `trafico` como texto.
+
+```{r}
+str(pedidos)
+```
+
+Las variables categóricas se representan con **factores**. Si el orden importa, lo indicamos con `levels` y `ordered = TRUE`:
+
+```{r}
+pedidos <- pedidos |>
+  mutate(
+    lluvia = factor(lluvia),
+    trafico = factor(trafico, levels = c("bajo", "medio", "alto"), ordered = TRUE)
+  )
+
+levels(pedidos$trafico)
+table(pedidos$trafico)
+```
+
+Sin `levels`, R ordenaría las categorías alfabéticamente: alto, bajo, medio.
+
+::: {.info data-latex=""}
+Un número no siempre es una cantidad. Un código postal, un número de sucursal o un sexo codificado como 1 y 2 son variables categóricas. Si no las convertimos en factores, R las va a tratar como cantidades y va a ajustar un modelo sin sentido, sin mostrar ningún error.
+:::
+
+### Roles de las variables {#sec-roles}
+
+Además del tipo, importa el **rol** que cumple cada variable en el problema:
+
+- La **variable respuesta** ($Y$) es la que queremos explicar o predecir. También se la llama dependiente, *target* u *outcome*.
+- Las **variables explicativas** ($X$) son las que usamos para hacerlo. También se las llama predictoras, regresoras, independientes o *inputs*.
+
+El rol no es una propiedad de la variable, sino que depende de la pregunta. El nivel de tránsito es explicativo si estudiamos la demora de los pedidos, pero es la respuesta si queremos predecir la congestión de una avenida.
+
+::: {.comentario data-latex=""}
+A veces interviene una **variable de confusión**, que se relaciona tanto con la explicativa como con la respuesta y puede hacernos ver una asociación engañosa. Por ejemplo, los días con más ventas de helado hay más ahogados. El helado no es peligroso: el calor aumenta las dos cosas.
+:::
+
+**¿Por qué importa todo esto?** Porque el tipo y el rol de las variables determinan qué análisis descriptivo corresponde, qué modelo podemos usar y cómo evaluamos sus resultados.
+
+## Aprendizaje supervisado y no supervisado {#sec-supervisado}
+
+La primera pregunta para reconocer un problema es si hay o no una variable respuesta.
+
+::: {.concepto data-latex=""}
+En el **aprendizaje supervisado**, para cada observación conocemos las variables explicativas y también la **respuesta**. El objetivo es estimar la relación entre ellas.
+
+En el **aprendizaje no supervisado**, todas las variables cumplen el mismo rol: **no hay respuesta**. El objetivo es descubrir estructuras o patrones, como grupos de observaciones parecidas.
+:::
+
+Se llama "supervisado" porque la respuesta conocida funciona como un docente que corrige: permite comparar lo que dice el modelo con lo que realmente ocurrió.
+
+::: {.ejemplo data-latex=""}
+**Problemas supervisados:**
+
+- Predecir el tiempo de llegada de un pedido según la distancia y el clima.
+- Estudiar la relación entre el precio de los cigarrillos y su consumo.
+- Detectar si un tumor es maligno a partir de una imagen, con imágenes ya diagnosticadas.
+
+**Problemas no supervisados:**
+
+- Segmentar a los clientes de un comercio según sus compras.
+- Agrupar pedidos parecidos por distancia, zona y horario.
+:::
+
+### Regresión y clasificación
+
+Dentro del aprendizaje supervisado, el tipo de la **variable respuesta** define dos clases de problemas:
+
+- Problemas de **regresión**: la respuesta es cuantitativa. ¿Cuántos minutos va a tardar el pedido?
+- Problemas de **clasificación**: la respuesta es categórica. ¿El pedido va a llegar tarde, sí o no?
+
+El tipo de las variables **explicativas** no interviene en esta distinción: en ambos casos pueden ser cuantitativas, categóricas o una mezcla.
+
+```{r}
+#| echo: false
+#| label: fig-tipos-problemas
+#| fig-cap: "Tres tipos de problemas. En regresión y clasificación hay una respuesta: el valor de Y o el color de los puntos. En el agrupamiento, no."
+#| fig-width: 9
+#| fig-height: 3.3
+set.seed(5)
+g <- rep(1:2, each = 40)
+pts <- data.frame(x1 = rnorm(80, c(2, 4.6)[g], 0.75), x2 = rnorm(80, c(2, 4.2)[g], 0.75),
+                  grupo = factor(c("A", "B")[g]))
+reg <- data.frame(x = runif(60, 0, 10)); reg$y <- 2 + 0.7 * reg$x + rnorm(60, 0, 1)
+limpio <- theme(axis.text = element_blank(), legend.position = "none", plot.subtitle = element_text(size = 10))
+(ggplot(reg, aes(x, y)) + geom_point(size = 1.4) + geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+    labs(title = "Regresión", subtitle = "Supervisado", x = "X", y = "Y") + limpio) +
+  (ggplot(pts, aes(x1, x2, colour = grupo, shape = grupo)) + geom_point(size = 1.8) +
+     geom_abline(intercept = 6.9, slope = -1.15, linetype = 2, colour = "grey40") +
+     scale_colour_manual(values = c(celeste, naranja)) +
+     labs(title = "Clasificación", subtitle = "Supervisado", x = expression(X[1]), y = expression(X[2])) + limpio) +
+  (ggplot(pts, aes(x1, x2)) + geom_point(size = 1.6, colour = "grey45") +
+     stat_ellipse(aes(group = grupo), colour = azul, linetype = 2) +
+     labs(title = "Agrupamiento", subtitle = "No supervisado", x = expression(X[1]), y = expression(X[2])) + limpio)
+```
+
+Mirá los últimos dos paneles de la @fig-tipos-problemas: son los mismos puntos. En la clasificación conocemos de antemano el grupo de cada uno y buscamos una regla para separarlos. En el agrupamiento no hay ninguna etiqueta y los grupos se proponen a partir de los datos.
+
+::: {.info data-latex=""}
+Esta materia trata sobre **aprendizaje supervisado**. Las unidades 2 a 5 se dedican a la regresión lineal. En la Unidad 6 aparecen respuestas categóricas y conteos, y en la Unidad 7, relaciones que no son lineales.
+:::
+
+::: {.comentario data-latex=""}
+El vocabulario cambia según la comunidad. En estadística se habla de **estimar** o **ajustar** un modelo. En *machine learning*, de **aprender** o **entrenar**. Muchas veces se trata de lo mismo. También puede confundir el nombre de la **regresión logística**: a pesar de llamarse "regresión", se usa para respuestas categóricas.
+:::
+
+## Inferencia y predicción {#sec-inferencia-prediccion}
+
+¿Para qué queremos estimar $f$? Hay dos grandes objetivos, y conviene tener claro cuál es el nuestro antes de elegir un modelo.
+
+::: {.concepto data-latex=""}
+En la **inferencia** queremos **entender** la relación entre $X$ e $Y$. La pregunta es: *¿cómo cambia $Y$ cuando cambia $X$?*
+
+En la **predicción** queremos **anticipar** el valor de $Y$ para nuevos valores de $X$. La pregunta es: *¿cuánto vale $Y$ para este $X$?*
+:::
+
+| | Inferencia | Predicción |
+|:--|:--|:--|
+| **Objetivo** | Comprender la relación | Acertar el valor de $Y$ |
+| **Papel de $\hat{f}$** | Tiene que poder interpretarse | Puede ser una "caja negra" |
+| **Modelos preferidos** | Más simples | Los más precisos |
+| **Pregunta típica** | ¿Cuánto aumenta el tiempo de llegada por cada 100 metros más? | ¿Cuánto va a tardar este pedido, que está a 590 metros? |
+
+::: {.ejemplo data-latex=""}
+El Ministerio de Salud evalúa aumentar el impuesto al tabaco. No le alcanza con predecir cuántos cigarrillos va a fumar una persona: necesita saber **cuánto cambia el consumo** cuando cambia el precio, para decidir la política y poder justificarla. Es un problema de **inferencia**.
+
+A la aplicación de delivery, en cambio, le importa sobre todo que los "32 minutos" se cumplan. Es un problema de **predicción**.
+:::
+
+Muchas veces interesan las dos cosas. Una inmobiliaria puede querer predecir el precio de una casa y también saber cuánto suma tener cochera.
+
+### Más flexible no siempre es mejor
+
+Los modelos más **flexibles** pueden adoptar formas muy variadas, pero son más difíciles de interpretar. Los más **rígidos**, como una recta, se interpretan fácilmente, pero pueden quedarse cortos si la relación es complicada.
+
+Si el objetivo es predecir, ¿conviene siempre el más flexible? No necesariamente, como muestra la @fig-flexibilidad.
+
+```{r}
+#| echo: false
+#| label: fig-flexibilidad
+#| fig-cap: "Dos estimaciones de f con los mismos 40 pedidos."
+#| fig-width: 8.5
+#| fig-height: 3.6
+set.seed(3)
+sub <- pedidos[sample(nrow(pedidos), 40), ]
+b <- ggplot(sub, aes(distancia, tiempo)) + geom_point(size = 1.4) + labs(x = "Distancia (metros)", y = "Tiempo (minutos)")
+(b + geom_smooth(method = "lm", formula = y ~ x, se = FALSE) + ggtitle("Modelo rígido")) +
+  (b + geom_smooth(method = "lm", formula = y ~ splines::ns(x, 18), se = FALSE, colour = naranja, n = 400) +
+     coord_cartesian(ylim = range(sub$tiempo) + c(-4, 4)) + ggtitle("Modelo muy flexible"))
+```
+
+La curva de la derecha pasa más cerca de los puntos, pero sube y baja persiguiendo casualidades de esos 40 pedidos. Con pedidos nuevos probablemente funcione peor que la recta. Este fenómeno se llama **sobreajuste** (*overfitting*) y lo vamos a estudiar en la Unidad 5, donde veremos cómo medir la capacidad predictiva de un modelo.
+
+## Para cerrar
+
+Frente a un problema nuevo, estas preguntas ayudan a orientarse:
+
+1. **¿Hay una variable respuesta?** Si la hay, el problema es supervisado. Si no, es no supervisado.
+2. **¿De qué tipo es la respuesta?** Si es cuantitativa, es un problema de regresión. Si es categórica, de clasificación.
+3. **¿Para qué quiero el modelo?** Para entender una relación (inferencia), para anticipar valores (predicción) o para ambas cosas.
+
+::: {.ejercicio data-latex=""}
+Un club quiere saber qué socios van a dejar de pagar la cuota el año que viene. Tiene datos de años anteriores: edad, antigüedad, actividades que realiza, distancia de su casa al club y si dejó de pagar o no. Respondé las tres preguntas para este caso.
+:::
+
+Todavía falta algo importante: el modelo es solo una parte de una investigación. En el próximo capítulo vemos qué hay antes y después.

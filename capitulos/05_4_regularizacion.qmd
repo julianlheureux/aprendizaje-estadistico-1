@@ -1,0 +1,14 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Regularización: Ridge y Lasso
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Regresión Ridge y Lasso.
+- Interpretación del parámetro de penalización.

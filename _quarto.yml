@@ -1,0 +1,99 @@
+project:
+  type: book
+  execute-dir: project
+  resources:
+    - datos/*.csv
+
+book:
+  title: "Aprendizaje Estadístico 1"
+  subtitle: "Ciclo de Formación Técnica - Estadística y Ciencia de Datos"
+  author:
+    - "Noelia Castellana"
+    - "Luciana Magnano"
+    - "Sofía Suares"
+    - "Julián L'Heureux"
+  date: today
+  date-format: long
+  search: true
+  # Al crear el repositorio, descomentar y completar:
+  # repo-url: https://github.com/USUARIO/aprendizaje-estadistico-1
+  # repo-actions: [edit, issue, source]
+  downloads: [pdf]
+  page-footer: "Estilo adaptado de [Programación 1](https://github.com/ee-unr/programacion-1), de Marcos Prunello y equipo (CC BY 4.0)"
+  back-to-top-navigation: true
+  chapters:
+    - index.qmd
+    - capitulos/00_info.qmd
+    - part: capitulos/01.qmd
+      chapters:
+        - capitulos/01_1_aprendizaje_estadistico.qmd
+        - capitulos/01_2_ppdac_modelos.qmd
+        - capitulos/01_practica.qmd
+        - capitulos/01_autoevaluacion.qmd
+    - part: capitulos/02.qmd
+      chapters:
+        - capitulos/02_1_rls_modelo.qmd
+        - capitulos/02_2_rls_estimacion.qmd
+        - capitulos/02_3_rls_inferencia.qmd
+        - capitulos/02_4_regresion_multiple.qmd
+        - capitulos/02_practica_simple.qmd
+        - capitulos/02_autoevaluacion_simple.qmd
+    - part: capitulos/03.qmd
+      chapters:
+        - capitulos/03_1_indicadoras.qmd
+        - capitulos/03_2_un_factor.qmd
+        - capitulos/03_3_dos_factores.qmd
+        - capitulos/03_4_cuali_cuanti.qmd
+    - part: capitulos/04.qmd
+      chapters:
+        - capitulos/04_1_residuos_supuestos.qmd
+        - capitulos/04_2_atipicas_influyentes.qmd
+    - part: capitulos/05.qmd
+      chapters:
+        - capitulos/05_1_bondad_ajuste.qmd
+        - capitulos/05_2_capacidad_predictiva.qmd
+        - capitulos/05_3_multicolinealidad.qmd
+        - capitulos/05_4_regularizacion.qmd
+    - part: capitulos/06.qmd
+      chapters:
+        - capitulos/06_1_introduccion_mlg.qmd
+        - capitulos/06_2_logistica_binaria.qmd
+        - capitulos/06_3_logistica_multinomial.qmd
+        - capitulos/06_4_poisson.qmd
+    - part: capitulos/07.qmd
+      chapters:
+        - capitulos/07_1_knn.qmd
+        - capitulos/07_2_loess.qmd
+        - capitulos/07_3_splines.qmd
+  appendices:
+    - capitulos/08_bibliografia.qmd
+
+lang: es
+
+format:
+  html:
+    theme:
+      light: [cosmo, estilo/style.scss]
+      dark: [darkly, estilo/style-dark.scss]
+    css: webexercises/webex.css
+    include-after-body: webexercises/webex.js
+    code-link: true
+    code-copy: true
+    lightbox:
+      match: auto
+      loop: false
+    fig-dpi: 200
+    fig-align: center
+  pdf:
+    documentclass: scrbook
+    latex-output-dir: _book
+    output-file: "aprendizaje-estadistico-1"
+    keep-tex: false
+    colorlinks: true
+    linkcolor: oiB
+    toccolor: oiB
+    urlcolor: oiB
+    include-in-header: estilo/preambulo.tex
+    include-before-body: estilo/cuerpo.tex
+    template-partials:
+      - estilo/title.tex

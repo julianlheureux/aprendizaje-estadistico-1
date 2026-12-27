@@ -1,0 +1,14 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Factores y variables indicadoras
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Definición de predictores cualitativos (factores).
+- Variables indicadoras y categoría de referencia.

@@ -1,0 +1,14 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Regresión logística binaria
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Estimación, interpretación y diagnóstico.
+- Nuevo 2027: capacidad predictiva del modelo y curvas ROC.

@@ -1,0 +1,14 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Multicolinealidad
+
+::: {.en-construccion data-latex=""}
+Capítulo en construcción.
+:::
+
+Temas previstos:
+
+- Definición, detección e implicancias.
+- Pendiente 2027: un ejemplo donde se vea mejor el efecto sobre la estimación.

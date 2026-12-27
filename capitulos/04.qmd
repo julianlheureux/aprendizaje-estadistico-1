@@ -1,0 +1,9 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Unidad 4. Diagnóstico y problemas del modelo lineal
+
+::: {.presentacion-capitulo data-latex=""}
+Las conclusiones de un modelo valen en la medida en que se cumplan sus supuestos. Acá aprendemos a revisarlos, a reconocer observaciones problemáticas y a decidir qué hacer.
+:::

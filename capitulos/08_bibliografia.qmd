@@ -1,0 +1,26 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Bibliografía {.unnumbered}
+
+El libro de referencia de la asignatura es:
+
+- James, G., Witten, D., Hastie, T., & Tibshirani, R. (2021). *An Introduction to Statistical Learning: with Applications in R* (2nd ed.). Springer. Disponible en línea: <https://www.statlearning.com/>.
+
+Bibliografía complementaria:
+
+- Agresti, A. (2002). *Categorical Data Analysis* (2nd ed.). Wiley.
+- Çetinkaya-Rundel, M., & Hardin, J. (2021). *Introduction to Modern Statistics*. OpenIntro. Disponible en línea: <https://openintro-ims.netlify.app/>.
+- Faraway, J. (2014). *Linear Models with R*.
+- Hastie, T., Tibshirani, R., & Friedman, J. (2009). *The Elements of Statistical Learning* (2nd ed.). Springer. Disponible en línea: <https://hastie.su.domains/ElemStatLearn/>.
+- Hosmer, D. W., Lemeshow, S., & Sturdivant, R. X. (2013). *Applied Logistic Regression* (3rd ed.). Wiley.
+- Kutner, M., Nachtsheim, C., Neter, J., & Li, W. (2005). *Applied Linear Statistical Models* (5th ed.). McGraw-Hill Irwin.
+- MacKay, R. J., & Oldford, R. W. (1994). *Stat 231 Course Notes*. University of Waterloo.
+- Montgomery, D. C., Peck, E. A., & Vining, G. G. (2021). *Introduction to Linear Regression Analysis* (6th ed.). Wiley.
+- R Core Team (2020). *R: A Language and Environment for Statistical Computing*. R Foundation for Statistical Computing. <https://www.R-project.org>.
+- Wild, C. J., & Pfannkuch, M. (1999). Statistical thinking in empirical enquiry. *International Statistical Review*, 67(3), 223–248.
+
+El diseño de este libro está adaptado de [Programación 1](https://github.com/ee-unr/programacion-1) (Prunello, M. y equipo, CC BY 4.0).
+
+Íconos creados por [Smashicons](https://www.flaticon.com/authors/smashicons) y por [juicy_fish](https://www.flaticon.com/free-icons/code-review), tomados de [Flaticon](https://www.flaticon.com/).

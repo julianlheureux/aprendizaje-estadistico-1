@@ -1,0 +1,337 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/estilo.R")
+```
+
+# Regresión lineal simple: el modelo {#sec-rls-modelo}
+
+::: {.presentacion-capitulo data-latex=""}
+En este capítulo vemos qué preguntas responde el análisis de regresión, cómo explorar la relación entre dos variables cuantitativas antes de modelar y cómo se plantea formalmente el modelo de regresión lineal simple, con sus supuestos.
+:::
+
+## ¿Qué es el análisis de regresión?
+
+Muchas preguntas de investigación tienen la misma forma: queremos saber si una variable cambia cuando cambia otra, y cuánto. Por ejemplo:
+
+- ¿La cantidad de colesterol en sangre está relacionada con el consumo de grasas?
+- ¿La mortalidad por cáncer de piel en una localidad está relacionada con su distancia al ecuador?
+- ¿Las ventas de un producto dependen de la inversión en publicidad?
+- ¿Cómo influyen en la nota final de una materia las notas parciales, los trabajos prácticos entregados y las inasistencias?
+
+::: {.concepto data-latex=""}
+El **análisis de regresión** es una técnica estadística que estudia y modela la relación entre dos o más variables, de manera que una de ellas (la **respuesta**) pueda explicarse o predecirse a partir de las otras (las **explicativas** o **predictoras**).
+:::
+
+Prestá atención a que las variables cumplen roles distintos. Eso ubica a la regresión dentro del **aprendizaje supervisado**: hay una respuesta $Y$ que guía el análisis (@sec-supervisado).
+
+Según la cantidad de variables explicativas, hablamos de regresión:
+
+- **simple**, cuando hay una sola variable explicativa;
+- **múltiple**, cuando hay más de una.
+
+De los ejemplos anteriores, el de la nota final necesita una regresión múltiple. Los otros tres pueden empezar a estudiarse con una regresión simple, que es la que desarrollamos en estos capítulos.
+
+## El problema que nos va a acompañar
+
+::: {.ejemplo data-latex=""}
+Una consultora es contratada para asesorar sobre cómo aumentar las ventas de un producto. Cuenta con datos de 200 mercados: en cada uno se registraron las unidades vendidas y el presupuesto invertido en publicidad en tres medios (TV, radio y periódico).
+
+La empresa no puede decidir directamente cuánto vende, pero sí cuánto invierte en cada medio. Si encontramos una relación entre publicidad y ventas, podemos sugerirle cómo ajustar ese presupuesto.
+:::
+
+Los datos acompañan al libro de James et al. (2021) y podés descargarlos desde [este enlace](../datos/Advertising.csv). Los leemos y les ponemos nombres en español:
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+publicidad <- read.csv("datos/Advertising.csv") |>
+  select(tv = TV, radio, periodico = newspaper, ventas = sales)
+
+head(publicidad)
+```
+
+Las variables son:
+
+- `tv`, `radio` y `periodico`: inversión en publicidad en cada medio, en miles de dólares;
+- `ventas`: unidades vendidas, en miles.
+
+::: {.info data-latex=""}
+Anotá siempre las unidades de medida. Acá las inversiones están en **miles de dólares** y las ventas en **miles de unidades**, y eso va a ser fundamental para interpretar los resultados.
+:::
+
+Con estos datos podríamos preguntarnos:
+
+- ¿Existe una relación entre la inversión en publicidad y las ventas? ¿Es lineal?
+- ¿Qué tan fuerte es?
+- ¿Qué medios contribuyen a las ventas, y con qué precisión podemos estimar el efecto de cada uno?
+- ¿Con qué precisión podemos predecir ventas futuras?
+
+Vamos a comenzar con un solo medio, la TV. La pregunta sobre los tres medios en conjunto queda para la regresión lineal múltiple.
+
+## Análisis exploratorio
+
+Antes de ajustar cualquier modelo hay que mirar los datos. Empezamos por cada variable por separado y seguimos con la relación entre ambas.
+
+### Análisis univariado
+
+```{r}
+publicidad |>
+  select(tv, ventas) |>
+  summary()
+```
+
+```{r}
+#| label: fig-univariado
+#| fig-cap: "Distribución de la inversión en TV y de las ventas en los 200 mercados."
+#| fig-width: 8
+#| fig-height: 3.5
+#| message: false
+library(patchwork)
+
+g1 <- ggplot(publicidad, aes(x = tv)) +
+  geom_histogram(bins = 15) +
+  labs(x = "Inversión en TV (miles de US$)", y = "Frecuencia")
+
+g2 <- ggplot(publicidad, aes(x = ventas)) +
+  geom_histogram(bins = 15) +
+  labs(x = "Ventas (miles de unidades)", y = "Frecuencia")
+
+g1 + g2
+```
+
+La inversión en TV se reparte de forma bastante pareja entre casi 0 y 300 mil dólares. Las ventas se concentran alrededor de las 13 mil unidades, con una leve asimetría hacia los valores altos.
+
+### Análisis bivariado
+
+El gráfico natural para dos variables cuantitativas es el **diagrama de dispersión**. Por convención, la variable explicativa va en el eje horizontal y la respuesta en el vertical.
+
+```{r}
+#| label: fig-dispersion
+#| fig-cap: "Ventas según la inversión en publicidad en TV."
+#| fig-width: 6.5
+#| fig-height: 4
+ggplot(publicidad, aes(x = tv, y = ventas)) +
+  geom_point() +
+  labs(x = "Inversión en TV (miles de US$)", y = "Ventas (miles de unidades)")
+```
+
+¿Qué observamos en la @fig-dispersion?
+
+- **Tendencia**: a medida que aumenta la inversión en TV, las ventas tienden a aumentar.
+- **Dispersión**: para inversiones parecidas hay mercados con ventas bien distintas. Además, los puntos se abren a medida que crece la inversión, algo que retomaremos cuando estudiemos el diagnóstico del modelo.
+
+### Covariancia
+
+¿Cómo resumimos en un número la relación lineal que vemos en el gráfico? Una primera opción es la **covariancia**, que mide la variación conjunta de dos variables:
+
+$$
+Cov(X, Y) = E\big[(X - E(X))(Y - E(Y))\big]
+$$
+
+A partir de una muestra, se estima con:
+
+$$
+\widehat{Cov}(X, Y) = \frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})
+$$
+
+- Si es **positiva**, la relación es directa: las variables tienden a cambiar en la misma dirección.
+- Si es **negativa**, la relación es inversa: tienden a cambiar en direcciones opuestas.
+- Si es **cero**, no hay relación *lineal* entre ellas.
+
+El problema es que su magnitud depende de las unidades. Si midiéramos la inversión en dólares en vez de miles de dólares, la covariancia se multiplicaría por mil aunque la relación fuera la misma. Por eso no sirve para comparar.
+
+### Coeficiente de correlación de Pearson
+
+La solución es estandarizar la covariancia, dividiéndola por los desvíos estándares:
+
+$$
+r_{xy} = \frac{\widehat{Cov}(X,Y)}{s_X\, s_Y} = \frac{\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})}{\sqrt{\sum_{i=1}^{n}(x_i-\bar{x})^2\,\sum_{i=1}^{n}(y_i-\bar{y})^2}}
+$$
+
+::: {.concepto data-latex=""}
+El **coeficiente de correlación de Pearson** mide la dirección y la intensidad de la relación **lineal** entre dos variables cuantitativas. No tiene unidades y toma valores entre $-1$ y $1$. Cuanto más cerca de $-1$ o de $1$, más fuerte es la relación lineal.
+:::
+
+Tiene dos limitaciones importantes: es **sensible a valores extremos** y solo detecta relaciones **lineales**. En la @fig-correlaciones, el último panel muestra una relación perfecta entre las variables, pero con $r = 0$.
+
+```{r}
+#| echo: false
+#| label: fig-correlaciones
+#| fig-cap: "Cuatro conjuntos de datos simulados y su coeficiente de correlación de Pearson."
+#| fig-width: 9
+#| fig-height: 2.8
+set.seed(12)
+n <- 80
+x <- seq(-1, 1, length.out = n)
+u <- rnorm(n)
+u <- resid(lm(u ~ x))
+u <- u / sd(u) * sd(x)
+con_r <- function(r) r * x + sqrt(1 - r^2) * u
+nombres <- c("r = 0,95", "r = -0,60", "r = 0", "r = 0 (cuadrática)")
+sim <- data.frame(
+  x = rep(x, 4),
+  y = c(con_r(0.95), con_r(-0.6), con_r(0), x^2),
+  caso = factor(rep(nombres, each = n), levels = nombres)
+)
+stopifnot(abs(cor(x, con_r(0.95)) - 0.95) < 1e-8, abs(cor(x, x^2)) < 1e-8)
+ggplot(sim, aes(x, y)) +
+  geom_point(size = 1.2) +
+  facet_wrap(~caso, nrow = 1, scales = "free_y") +
+  theme(axis.text = element_blank())
+```
+
+::: {.info data-latex=""}
+Nunca interpretes un coeficiente de correlación sin mirar antes el diagrama de dispersión.
+:::
+
+### Coeficiente de correlación de Spearman
+
+Existe otro coeficiente que mide la relación **monótona**, no necesariamente lineal: es decir, si una variable siempre tiende a subir (o siempre tiende a bajar) cuando la otra aumenta. Se calcula así:
+
+1. Se reemplazan los valores de $x$ y de $y$ por sus rangos (1 para el menor, 2 para el siguiente, etc.).
+2. Se calcula, para cada observación, la diferencia de rangos $d_i$.
+3. Si no hay empates, se obtiene:
+
+$$
+r_s = 1 - \frac{6\sum_{i=1}^{n} d_i^2}{n(n^2-1)}
+$$
+
+Como trabaja con rangos, es **robusto frente a valores extremos**. Cuando hay empates, se calcula el coeficiente de Pearson sobre los rangos, que es lo que hace R.
+
+::: {.ejemplo data-latex=""}
+Calculamos las tres medidas para la inversión en TV y las ventas:
+
+```{r}
+cov(publicidad$tv, publicidad$ventas)
+cor(publicidad$tv, publicidad$ventas)
+cor(publicidad$tv, publicidad$ventas, method = "spearman")
+```
+
+La correlación de Pearson es `r num(cor(publicidad$tv, publicidad$ventas))` y la de Spearman, `r num(cor(publicidad$tv, publicidad$ventas, method = "spearman"))`. Las dos indican una relación positiva y fuerte, en línea con lo que vimos en el gráfico.
+:::
+
+::: {.ejercicio data-latex=""}
+¿Qué pasa si calculás `cor(publicidad$ventas, publicidad$tv)`, con las variables en el otro orden? ¿El coeficiente de correlación distingue entre variable respuesta y explicativa?
+:::
+
+La respuesta a esa pregunta muestra por qué la correlación no alcanza. Nos dice que hay relación, pero no cuántas unidades más esperamos vender si invertimos mil dólares más. Para eso necesitamos un modelo.
+
+## Modelos
+
+En la @sec-que-es-modelo vimos que un modelo es una representación simplificada del mecanismo que genera los datos, y que los modelos **estadísticos** incluyen un error aleatorio: $y_i = f(x_i) + \varepsilon_i$.
+
+La publicidad y las ventas claramente necesitan un modelo estadístico: dos mercados con la misma inversión pueden vender cantidades distintas.
+
+Un modelo de este tipo tiene dos ingredientes: una **ecuación**, que indica cómo se relacionan las variables, y un conjunto de **supuestos** sobre algunos de los términos de esa ecuación.
+
+### ¿Qué función elegimos?
+
+Hay muchas funciones que podrían describir la relación entre $X$ e $Y$. La @fig-funciones muestra tres posibilidades para los mismos datos.
+
+```{r}
+#| echo: false
+#| label: fig-funciones
+#| fig-cap: "Tres funciones posibles para describir la misma relación."
+#| fig-width: 9
+#| fig-height: 3
+base <- ggplot(publicidad, aes(tv, ventas)) +
+  geom_point(colour = gris, size = 1) +
+  labs(x = "Inversión en TV", y = "Ventas")
+(base + geom_smooth(method = "lm", formula = y ~ x, se = FALSE) + ggtitle("Recta")) +
+  (base + geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE) + ggtitle("Parábola")) +
+  (base + geom_smooth(method = "loess", formula = y ~ x, span = 0.15, se = FALSE) + ggtitle("Curva muy flexible"))
+```
+
+La **regresión lineal** elige la opción más simple: supone que la relación entre la respuesta y la explicativa puede aproximarse con una recta. Aunque parezca una limitación, es un modelo muy útil: es fácil de interpretar, suele funcionar bien como primera aproximación y es la base de casi todo lo que veremos después.
+
+## Planteo formal del modelo {#sec-planteo}
+
+El modelo de regresión expresa los dos elementos que vimos en el diagrama de dispersión:
+
+- una **tendencia**: la respuesta varía de manera sistemática con la variable explicativa;
+- una **dispersión** de los puntos alrededor de esa tendencia.
+
+Lo hace postulando que para cada valor $x$ hay una distribución de probabilidad de $Y$, y que la **media** de esa distribución cambia con $x$ siguiendo una recta. Esa es la idea que representa la @fig-condicional.
+
+```{r}
+#| echo: false
+#| label: fig-condicional
+#| fig-cap: "Para cada valor de X hay una distribución de Y. Sus medias están sobre la recta de regresión."
+#| fig-width: 7
+#| fig-height: 4.2
+xs <- c(50, 150, 250)
+b0 <- 7; b1 <- 0.05; s <- 1.6
+campanas <- do.call(rbind, lapply(xs, function(x0) {
+  y <- seq(b0 + b1 * x0 - 3.2 * s, b0 + b1 * x0 + 3.2 * s, length.out = 200)
+  data.frame(x0 = x0, y = y, x = x0 + 170 * dnorm(y, b0 + b1 * x0, s))
+}))
+medias <- data.frame(x = xs, y = b0 + b1 * xs)
+medias$et <- paste0("E(Y | X = ", xs, ")")
+ggplot() +
+  geom_polygon(data = campanas, aes(x, y, group = x0), fill = azul, alpha = 0.25, colour = azul) +
+  geom_segment(data = medias, aes(x = x, xend = x, y = y - 3.2 * s, yend = y + 3.2 * s), colour = azul, linetype = 3) +
+  geom_abline(intercept = b0, slope = b1, colour = celeste, linewidth = 1.2) +
+  geom_point(data = medias, aes(x, y), size = 3, colour = naranja) +
+  geom_text(data = medias, aes(x, y, label = et), hjust = 1.12, vjust = -0.8, size = 3.6) +
+  scale_x_continuous(limits = c(0, 310), breaks = xs) +
+  labs(x = "X", y = "Y")
+```
+
+::: {.concepto data-latex=""}
+El **modelo de regresión lineal simple** es:
+
+$$
+y_i = \beta_0 + \beta_1 x_i + \varepsilon_i, \qquad i = 1, 2, \dots, n
+$$
+
+donde:
+
+- $y_i$ es el valor de la variable respuesta para la unidad $i$;
+- $x_i$ es el valor de la variable explicativa para la unidad $i$;
+- $\beta_0$ y $\beta_1$ son los **coeficientes de regresión**, parámetros desconocidos;
+- $\varepsilon_i$ es el **error aleatorio** de la unidad $i$;
+- $n$ es la cantidad de unidades de la muestra.
+:::
+
+La tendencia está dada por la **recta de regresión poblacional**:
+
+$$
+E(Y \mid X = x) = \beta_0 + \beta_1 x
+$$
+
+- $\beta_0$ es la **ordenada al origen** (o intercepto): el valor medio de $Y$ cuando $x = 0$.
+- $\beta_1$ es la **pendiente**: cuánto cambia el valor medio de $Y$ cuando $x$ aumenta en una unidad.
+
+El error es la diferencia entre el valor de cada unidad y el promedio que le corresponde según la recta: $\varepsilon_i = y_i - E(Y \mid X = x_i)$.
+
+### Supuestos
+
+Sobre los errores suponemos que:
+
+1. tienen **media cero**: $E(\varepsilon_i) = 0$;
+2. tienen **variancia constante** (homocedasticidad): $Var(\varepsilon_i) = \sigma^2$ para todo $i$;
+3. **no están correlacionados** entre sí: $Cov(\varepsilon_i, \varepsilon_j) = 0$ si $i \neq j$.
+
+Con esto alcanza para estimar la recta. Cuando queramos construir intervalos de confianza y pruebas de hipótesis (@sec-rls-inferencia) vamos a agregar un cuarto supuesto: que los errores tienen distribución **normal**.
+
+::: {.comentario data-latex=""}
+El supuesto de media cero está muy ligado al de **linealidad**. Si la verdadera relación fuera curva y ajustáramos una recta, los errores no tendrían media cero para todos los valores de $x$: en algunas zonas la recta quedaría sistemáticamente por debajo de los datos y en otras, por encima.
+:::
+
+::: {.ejemplo data-latex=""}
+Para explicar las ventas a partir de la inversión en TV, planteamos:
+
+$$
+\text{ventas}_i = \beta_0 + \beta_1\, \text{tv}_i + \varepsilon_i, \qquad i = 1, \dots, 200
+$$
+
+donde $\text{ventas}_i$ son las ventas del $i$-ésimo mercado (en miles de unidades), $\text{tv}_i$ es su inversión en publicidad en TV (en miles de dólares) y $\varepsilon_i$ es su error aleatorio, con $E(\varepsilon_i) = 0$, $Var(\varepsilon_i) = \sigma^2$ y errores no correlacionados.
+:::
+
+Ya tenemos el modelo planteado, pero $\beta_0$, $\beta_1$ y $\sigma^2$ son desconocidos. En el próximo capítulo vemos cómo estimarlos a partir de los datos.

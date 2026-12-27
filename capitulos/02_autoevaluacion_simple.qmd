@@ -1,0 +1,103 @@
+---
+number-sections: false
+---
+
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+library(webexercises)
+```
+
+# Autoevaluación: Regresión lineal simple
+
+::: {.info data-latex=""}
+Intentá responder sin volver a los capítulos ni usar R. En la versión web, cada respuesta se marca en el momento y podés desplegar una explicación.
+:::
+
+## Pregunta 1
+
+Se quiere predecir el consumo de energía de una vivienda (en kWh) a partir de su superficie (en m²). La variable respuesta es:
+
+`r mcq(c("la superficie", answer = "el consumo de energía", "la vivienda"))`
+
+`r hide("Explicación")`
+La respuesta es la variable que queremos explicar o predecir. La superficie es la explicativa y las viviendas son las unidades.
+`r unhide()`
+
+## Pregunta 2
+
+Si el coeficiente de correlación de Pearson entre dos variables es 0, entonces no hay ninguna relación entre ellas.
+
+`r mcq(c("Verdadero", answer = "Falso"))`
+
+`r hide("Explicación")`
+Solo podemos decir que no hay relación **lineal**. Puede haber una relación de otro tipo, por ejemplo cuadrática.
+`r unhide()`
+
+## Pregunta 3
+
+¿Cuál de los siguientes es un supuesto del modelo de regresión lineal simple?
+
+`r longmcq(c("Los residuos valen todos cero.", answer = "Los errores tienen variancia constante.", "La variable explicativa tiene distribución normal.", "La pendiente es distinta de cero."))`
+
+`r hide("Explicación")`
+Los supuestos son sobre los **errores**: media cero, variancia constante, no correlación y, para la inferencia, normalidad. No se le pide ninguna distribución a la variable explicativa.
+`r unhide()`
+
+## Pregunta 4
+
+Se ajustó un modelo para explicar el precio de alquiler de departamentos (en miles de pesos) a partir de su superficie (en m²) y se obtuvo $\hat{y} = 50 + 8x$. Completar:
+
+- El precio medio estimado para los departamentos de 40 m² es de `r fitb(370)` mil pesos.
+- Por cada 10 m² adicionales, el precio medio estimado aumenta en `r fitb(80)` mil pesos.
+- Un departamento de 40 m² se alquila a 350 mil pesos. Su residuo es `r fitb(-20)`.
+- El modelo `r mcq(c("subestima", answer = "sobreestima"))` el precio de ese departamento.
+
+`r hide("Explicación")`
+El valor ajustado es $50 + 8 \cdot 40 = 370$. La pendiente indica el cambio por cada m², así que para 10 m² es $8 \cdot 10 = 80$. El residuo es $350 - 370 = -20$: como es negativo, el valor observado está por debajo del estimado.
+`r unhide()`
+
+## Pregunta 5
+
+El intervalo de confianza del 95% para $\beta_1$ en cierto modelo es $(-0{,}3\,;\ 1{,}2)$. Con un nivel de significación del 5%, al probar $H_0)\ \beta_1 = 0$ contra $H_1)\ \beta_1 \neq 0$:
+
+`r longmcq(c("se rechaza la hipótesis nula", answer = "no se rechaza la hipótesis nula", "no hay información suficiente para decidir"))`
+
+`r hide("Explicación")`
+El intervalo contiene al 0, así que 0 es un valor compatible con los datos para la pendiente. La prueba bilateral con $\alpha = 0{,}05$ y el intervalo del 95% siempre llevan a la misma decisión.
+`r unhide()`
+
+## Pregunta 6
+
+Para un mismo valor $x_0$ y un mismo nivel de confianza, el intervalo de predicción para una observación individual es `r mcq(c("más angosto que", "igual que", answer = "más ancho que"))` el intervalo de confianza para la respuesta media.
+
+`r hide("Explicación")`
+Además de la incertidumbre al estimar la recta, el intervalo de predicción incorpora la variabilidad de cada individuo alrededor de ella.
+`r unhide()`
+
+## Pregunta 7
+
+En una regresión lineal simple con $n = 22$ observaciones se obtuvo $SCT = 200$ y $SCE = 50$. Completar:
+
+- $SCR =$ `r fitb(150)`
+- $R^2 =$ `r fitb(c("0.75", "0,75", ".75", "75%"))`
+- Los grados de libertad del error son `r fitb(20)`.
+- $CME =$ `r fitb(c("2.5", "2,5"))`
+- $F_{obs} =$ `r fitb(60)`
+
+`r hide("Explicación")`
+$SCR = 200 - 50 = 150$; $R^2 = 150/200 = 0{,}75$; los grados de libertad son $22 - 2 = 20$; $CME = 50/20 = 2{,}5$; $F = (150/1)/2{,}5 = 60$.
+`r unhide()`
+
+## Pregunta 8
+
+Un p-valor de 0,03 en la prueba para la pendiente significa que:
+
+`r longmcq(c("hay un 3% de probabilidad de que la hipótesis nula sea verdadera", "el modelo explica el 3% de la variabilidad de la respuesta", answer = "si la pendiente fuera cero, habría un 3% de probabilidad de obtener una estadística al menos tan extrema como la observada", "la pendiente estimada vale 0,03"))`
+
+`r hide("Explicación")`
+El p-valor se calcula **suponiendo que $H_0$ es cierta**. No es la probabilidad de $H_0$ ni mide el tamaño del efecto.
+`r unhide()`

@@ -1,0 +1,100 @@
+---
+number-sections: false
+---
+
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+library(webexercises)
+```
+
+# Autoevaluación: Introducción al aprendizaje estadístico
+
+::: {.info data-latex=""}
+Intentá responder sin volver a los capítulos. En la versión web, cada respuesta se marca en el momento y podés desplegar una explicación.
+:::
+
+## Pregunta 1
+
+Una biblioteca registra, para cada préstamo, el género del libro (novela, ensayo, poesía, etc.), la cantidad de páginas y la conservación del ejemplar (mala, regular, buena). Completar:
+
+- El género es una variable `r mcq(c("cuantitativa discreta", "cuantitativa continua", answer = "categórica nominal", "categórica ordinal"))`.
+- La cantidad de páginas es `r mcq(c(answer = "cuantitativa discreta", "cuantitativa continua", "categórica nominal", "categórica ordinal"))`.
+- La conservación es `r mcq(c("cuantitativa discreta", "cuantitativa continua", "categórica nominal", answer = "categórica ordinal"))`.
+
+`r hide("Explicación")`
+Los géneros no tienen un orden natural, mientras que los estados de conservación sí. La cantidad de páginas surge de contar.
+`r unhide()`
+
+## Pregunta 2
+
+En el modelo $Y = f(X) + \varepsilon$, si conociéramos exactamente la función $f$, podríamos predecir $Y$ sin equivocarnos.
+
+`r mcq(c("Verdadero", answer = "Falso"))`
+
+`r hide("Explicación")`
+Seguiría estando $\varepsilon$, que no puede predecirse a partir de $X$. Es el error irreducible.
+`r unhide()`
+
+## Pregunta 3
+
+¿Qué distingue a un problema de regresión de uno de clasificación?
+
+`r longmcq(c("El tipo de las variables explicativas.", answer = "El tipo de la variable respuesta.", "La cantidad de observaciones.", "Que en uno hay variable respuesta y en el otro no."))`
+
+`r hide("Explicación")`
+En la regresión la respuesta es cuantitativa y en la clasificación es categórica. Los dos son problemas supervisados, así que en ambos hay respuesta.
+`r unhide()`
+
+## Pregunta 4
+
+Clasificar cada problema:
+
+- Agrupar canciones parecidas según su ritmo, volumen y duración: `r mcq(c("regresión", "clasificación", answer = "no supervisado"))`.
+- Predecir la altura adulta de una persona a partir de la de sus padres: `r mcq(c(answer = "regresión", "clasificación", "no supervisado"))`.
+- Decidir si un correo es spam, con correos ya etiquetados: `r mcq(c("regresión", answer = "clasificación", "no supervisado"))`.
+
+`r hide("Explicación")`
+En las canciones no hay una respuesta. La altura es una respuesta cuantitativa. "Spam / no spam" es una respuesta categórica conocida de antemano.
+`r unhide()`
+
+## Pregunta 5
+
+"¿Cuánto aumenta, en promedio, el rendimiento de un cultivo por cada kilo adicional de fertilizante?" es una pregunta de:
+
+`r mcq(c(answer = "inferencia", "predicción"))`
+
+`r hide("Explicación")`
+Interesa entender cómo cambia la respuesta cuando cambia la explicativa, no anticipar el rendimiento de un lote en particular.
+`r unhide()`
+
+## Pregunta 6
+
+Un equipo descubre que en su base hay personas con peso negativo y decide cómo tratar esos registros. ¿En qué etapa del ciclo PPDAC está?
+
+`r mcq(c("Problema", "Plan", answer = "Datos", "Análisis", "Conclusiones"))`
+
+`r hide("Explicación")`
+El control de inconsistencias y la limpieza forman parte de la etapa de Datos.
+`r unhide()`
+
+## Pregunta 7
+
+En un estudio observacional se encontró que quienes toman café duermen menos. ¿Qué se puede concluir?
+
+`r longmcq(c("Que el café causa que se duerma menos.", answer = "Que hay una asociación entre tomar café y dormir menos.", "Que dormir menos causa que se tome café.", "Nada, porque los estudios observacionales no sirven."))`
+
+`r hide("Explicación")`
+Sin asignación al azar no podemos afirmar causalidad: podría haber variables de confusión, como el trabajo nocturno, o la relación podría ir en el otro sentido. Pero la asociación es información valiosa.
+`r unhide()`
+
+## Pregunta 8
+
+El perímetro de un cuadrado en función de su lado es una relación `r mcq(c(answer = "funcional", "estadística"))`, y el peso de una persona en función de su altura es una relación `r mcq(c("funcional", answer = "estadística"))`.
+
+`r hide("Explicación")`
+El lado determina exactamente el perímetro ($4 \times$ lado). Dos personas de la misma altura pueden tener pesos distintos.
+`r unhide()`
