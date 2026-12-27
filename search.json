@@ -665,7 +665,7 @@
     "href": "capitulos/02_3_rls_inferencia.html#análisis-de-la-variancia",
     "title": "7  Regresión lineal simple: inferencia y predicción",
     "section": "\n7.6 Análisis de la variancia",
-    "text": "7.6 Análisis de la variancia\nHay otra manera de evaluar el modelo, que va a resultar fundamental en la regresión múltiple: comparar cuánta de la variabilidad de la respuesta logra explicar y cuánta no.\n\n7.6.1 Partición de la variabilidad\nPara cada observación, la desviación respecto de la media se puede descomponer en dos partes:\n\\[\n\\underbrace{y_i - \\bar{y}}_{\\text{desviación total}} = \\underbrace{\\hat{y}_i - \\bar{y}}_{\\text{explicada por el modelo}} + \\underbrace{y_i - \\hat{y}_i}_{\\text{no explicada}}\n\\]\n\n\n\n\n\n\n\nFigura 7.3: Descomposición de la desviación total de una observación.\n\n\n\n\nSi elevamos al cuadrado y sumamos sobre todas las observaciones, los productos cruzados se anulan (lo demostramos en el Apéndice A) y queda:\n\\[\n\\underbrace{\\sum_{i=1}^{n}(y_i-\\bar{y})^2}_{SCT} = \\underbrace{\\sum_{i=1}^{n}(\\hat{y}_i-\\bar{y})^2}_{SCR} + \\underbrace{\\sum_{i=1}^{n}(y_i-\\hat{y}_i)^2}_{SCE}\n\\]\n\n\n\\(SCT\\), suma de cuadrados total: variabilidad de la respuesta sin tener en cuenta a \\(X\\).\n\n\\(SCR\\), suma de cuadrados de la regresión: variabilidad explicada por el modelo.\n\n\\(SCE\\), suma de cuadrados del error: variabilidad que queda sin explicar.\n\n7.6.2 El cuadro ANOVA\nEsta información se organiza en el cuadro de análisis de la variancia (ANOVA, por sus siglas en inglés). Cada suma de cuadrados se divide por sus grados de libertad para obtener los cuadrados medios:\n\n\n\n\n\n\n\n\n\nFuente de variación\nSuma de cuadrados\nGrados de libertad\nCuadrado medio\n\\(F\\)\n\n\n\nRegresión\n\\(SCR\\)\n\\(1\\)\n\\(CMR = SCR/1\\)\n\\(CMR/CME\\)\n\n\nError\n\\(SCE\\)\n\\(n-2\\)\n\\(CME = SCE/(n-2)\\)\n\n\n\nTotal\n\\(SCT\\)\n\\(n-1\\)\n\n\n\n\n\nLa regresión tiene un grado de libertad porque hay una sola variable explicativa. El cuadrado medio del error es, justamente, la estimación \\(\\hat\\sigma^2\\) que ya conocemos.\n\n7.6.3 Prueba F\nSi \\(\\beta_1 = 0\\), \\(CMR\\) y \\(CME\\) estiman lo mismo, \\(\\sigma^2\\), y su cociente debería estar cerca de 1. Si \\(\\beta_1 \\neq 0\\), \\(CMR\\) tiende a ser mayor. Entonces, para probar \\(H_0)\\ \\beta_1 = 0\\) contra \\(H_1)\\ \\beta_1 \\neq 0\\) usamos:\n\\[\nF = \\frac{CMR}{CME} \\sim F_{1,\\,n-2} \\quad \\text{bajo } H_0\n\\]\ny rechazamos \\(H_0\\) si \\(F_{obs} &gt; F_{1,\\,n-2;\\,1-\\alpha}\\) o si el p-valor es menor que \\(\\alpha\\).\n\n\nanova(modelo)\n\nAnalysis of Variance Table\n\nResponse: ventas\n           Df Sum Sq Mean Sq F value    Pr(&gt;F)    \ntv          1 3314.6  3314.6  312.14 &lt; 2.2e-16 ***\nResiduals 198 2102.5    10.6                      \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\n\nR llama Df a los grados de libertad, Sum Sq a las sumas de cuadrados y Mean Sq a los cuadrados medios. No muestra la fila del total, pero podemos obtenerla sumando: \\(SCT = 3314{,}6 + 2102{,}5 = 5417{,}1\\).\nEl valor observado es \\(F_{obs} = 312{,}1\\), con un p-valor menor que \\(0{,}0001\\). Con un nivel de significación del 5%, rechazamos \\(H_0\\) y concluimos que la inversión en TV ayuda a explicar las ventas.\n\nEs la misma conclusión que con la prueba \\(t\\), y no es casualidad. En la regresión lineal simple siempre se cumple que \\(F = t^2\\):\n\ncoef(summary(modelo))[\"tv\", \"t value\"]^2\n\n[1] 312.145\n\n\nEn la regresión múltiple, en cambio, las dos pruebas van a responder preguntas distintas.\n\nLa distribución \\(F\\) lleva ese nombre en honor a Ronald A. Fisher (1890–1962), que desarrolló el análisis de la variancia. El nombre lo propuso George W. Snedecor (1881–1974), y por eso también se la conoce como distribución \\(F\\) de Fisher-Snedecor.",
+    "text": "7.6 Análisis de la variancia\nHay otra manera de evaluar el modelo, que va a resultar fundamental en la regresión múltiple: comparar cuánta de la variabilidad de la respuesta logra explicar y cuánta no.\n\n7.6.1 Partición de la variabilidad\nPara cada observación, la desviación respecto de la media se puede descomponer en dos partes:\n\\[\n\\underbrace{y_i - \\bar{y}}_{\\text{desviación total}} = \\underbrace{\\hat{y}_i - \\bar{y}}_{\\text{explicada por el modelo}} + \\underbrace{y_i - \\hat{y}_i}_{\\text{no explicada}}\n\\]\n\n\n\n\n\n\n\nFigura 7.3: Descomposición de la desviación total de una observación.\n\n\n\n\nSi elevamos al cuadrado y sumamos sobre todas las observaciones, los productos cruzados se anulan (lo demostramos en el Apéndice A) y queda:\n\\[\n\\underbrace{\\sum_{i=1}^{n}(y_i-\\bar{y})^2}_{SCT} = \\underbrace{\\sum_{i=1}^{n}(\\hat{y}_i-\\bar{y})^2}_{SCR} + \\underbrace{\\sum_{i=1}^{n}(y_i-\\hat{y}_i)^2}_{SCE}\n\\]\n\n\n\\(SCT\\), suma de cuadrados total: variabilidad de la respuesta sin tener en cuenta a \\(X\\).\n\n\\(SCR\\), suma de cuadrados de la regresión: variabilidad explicada por el modelo.\n\n\\(SCE\\), suma de cuadrados del error: variabilidad que queda sin explicar.\n\n7.6.2 El cuadro ANOVA\nEsta información se organiza en el cuadro de análisis de la variancia (ANOVA, por sus siglas en inglés). Cada suma de cuadrados se divide por sus grados de libertad para obtener los cuadrados medios:\n\n\n\n\n\n\n\n\n\nFuente de variación\nSuma de cuadrados\nGrados de libertad\nCuadrado medio\n\\(F\\)\n\n\n\nRegresión\n\\(SCR\\)\n\\(1\\)\n\\(CMR = SCR/1\\)\n\\(CMR/CME\\)\n\n\nError\n\\(SCE\\)\n\\(n-2\\)\n\\(CME = \\frac{SCE}{(n-2)}\\)\n\n\n\nTotal\n\\(SCT\\)\n\\(n-1\\)\n\n\n\n\n\nLa regresión tiene un grado de libertad porque hay una sola variable explicativa. El cuadrado medio del error es, justamente, la estimación \\(\\hat\\sigma^2\\) que ya conocemos.\n\n7.6.3 Prueba F\nSi \\(\\beta_1 = 0\\), \\(CMR\\) y \\(CME\\) estiman lo mismo, \\(\\sigma^2\\), y su cociente debería estar cerca de 1. Si \\(\\beta_1 \\neq 0\\), \\(CMR\\) tiende a ser mayor. Entonces, para probar \\(H_0)\\ \\beta_1 = 0\\) contra \\(H_1)\\ \\beta_1 \\neq 0\\) usamos:\n\\[\nF = \\frac{CMR}{CME} \\sim F_{1,\\,n-2} \\quad \\text{bajo } H_0\n\\]\ny rechazamos \\(H_0\\) si \\(F_{obs} &gt; F_{1,\\,n-2;\\,1-\\alpha}\\) o si el p-valor es menor que \\(\\alpha\\).\n\n\nanova(modelo)\n\nAnalysis of Variance Table\n\nResponse: ventas\n           Df Sum Sq Mean Sq F value    Pr(&gt;F)    \ntv          1 3314.6  3314.6  312.14 &lt; 2.2e-16 ***\nResiduals 198 2102.5    10.6                      \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\n\nR llama Df a los grados de libertad, Sum Sq a las sumas de cuadrados y Mean Sq a los cuadrados medios. No muestra la fila del total, pero podemos obtenerla sumando: \\(SCT = 3314{,}6 + 2102{,}5 = 5417{,}1\\).\nEl valor observado es \\(F_{obs} = 312{,}1\\), con un p-valor menor que \\(0{,}0001\\). Con un nivel de significación del 5%, rechazamos \\(H_0\\) y concluimos que la inversión en TV ayuda a explicar las ventas.\n\nEs la misma conclusión que con la prueba \\(t\\), y no es casualidad. En la regresión lineal simple siempre se cumple que \\(F = t^2\\):\n\ncoef(summary(modelo))[\"tv\", \"t value\"]^2\n\n[1] 312.145\n\n\nEn la regresión múltiple, en cambio, las dos pruebas van a responder preguntas distintas.\n\nLa distribución \\(F\\) lleva ese nombre en honor a Ronald A. Fisher (1890–1962), que desarrolló el análisis de la variancia. El nombre lo propuso George W. Snedecor (1881–1974), y por eso también se la conoce como distribución \\(F\\) de Fisher-Snedecor.",
     "crumbs": [
       "Unidad 2. Regresión lineal simple y múltiple",
       "<span class='chapter-number'>7</span>  <span class='chapter-title'>Regresión lineal simple: inferencia y predicción</span>"
@@ -1230,6 +1230,456 @@
     "crumbs": [
       "Unidad 2. Regresión lineal simple y múltiple",
       "<span class='chapter-number'>14</span>  <span class='chapter-title'>Autoevaluación: Regresión lineal múltiple</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03.html",
+    "href": "capitulos/03.html",
+    "title": "Unidad 3. Predictores cualitativos en los modelos lineales",
+    "section": "",
+    "text": "Hasta acá los predictores fueron cuantitativos. En esta unidad incorporamos predictores cualitativos (factores) y estudiamos qué significa que dos predictores interactúen.\n\n\n\n\n Volver arriba",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_1_indicadoras.html",
+    "href": "capitulos/03_1_indicadoras.html",
+    "title": "15  Factores y variables indicadoras",
+    "section": "",
+    "text": "15.1 Un predictor que no es un número\nEn la Unidad 2 todas las explicativas eran cuantitativas. Pero muchas preguntas involucran variables cualitativas: ¿el precio de un alquiler cambia según el barrio?, ¿el rendimiento de un cultivo depende del tipo de fertilizante?\nEn esta unidad la respuesta sigue siendo cuantitativa. Lo que cambia es el tipo de explicativas:\nEn los dos casos seguimos usando el modelo lineal, así que casi todo lo que ya sabemos sirve sin cambios.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Factores y variables indicadoras</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_1_indicadoras.html#un-predictor-que-no-es-un-número",
+    "href": "capitulos/03_1_indicadoras.html#un-predictor-que-no-es-un-número",
+    "title": "15  Factores y variables indicadoras",
+    "section": "",
+    "text": "Un predictor cualitativo se llama factor, y sus categorías se llaman niveles.\n\n\n\nsi son todas cualitativas, el modelo se conoce como modelo de comparación de medias o modelo ANOVA (Capítulo 16 y Capítulo 17);\nsi hay de los dos tipos, tenemos una recta para cada grupo (Capítulo 18).\n\n\nLos datos\nVamos a trabajar con mediciones de 333 pingüinos de tres especies, observados en islas de la Antártida entre 2007 y 2009:\n\nlibrary(dplyr)\nlibrary(ggplot2)\n\npinguinos &lt;- read.csv(\"datos/pinguinos.csv\", stringsAsFactors = TRUE)\nglimpse(pinguinos)\n\nRows: 333\nColumns: 8\n$ especie     &lt;fct&gt; Adelie, Adelie, Adelie, Adelie, Adelie, Adelie, Adelie, Ad…\n$ isla        &lt;fct&gt; Torgersen, Torgersen, Torgersen, Torgersen, Torgersen, Tor…\n$ largo_pico  &lt;dbl&gt; 39.1, 39.5, 40.3, 36.7, 39.3, 38.9, 39.2, 41.1, 38.6, 34.6…\n$ alto_pico   &lt;dbl&gt; 18.7, 17.4, 18.0, 19.3, 20.6, 17.8, 19.6, 17.6, 21.2, 21.1…\n$ largo_aleta &lt;int&gt; 181, 186, 195, 193, 190, 181, 195, 182, 191, 198, 185, 195…\n$ masa        &lt;int&gt; 3750, 3800, 3250, 3450, 3650, 3625, 4675, 3200, 3800, 4400…\n$ sexo        &lt;fct&gt; macho, hembra, hembra, hembra, macho, hembra, macho, hembr…\n$ anio        &lt;int&gt; 2007, 2007, 2007, 2007, 2007, 2007, 2007, 2007, 2007, 2007…\n\n\nLas variables son la especie, la isla, el largo y el alto del pico (en mm), el largo de la aleta (en mm), la masa corporal (en gramos), el sexo y el año de la medición.\n\nLos datos fueron recolectados por Kristen Gorman y la estación Palmer. Vienen incluidos en R desde la versión 4.5 con el nombre penguins. En nuestro archivo tradujimos los nombres y sacamos los 11 animales con datos faltantes.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Factores y variables indicadoras</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_1_indicadoras.html#un-factor-con-dos-niveles",
+    "href": "capitulos/03_1_indicadoras.html#un-factor-con-dos-niveles",
+    "title": "15  Factores y variables indicadoras",
+    "section": "\n15.2 Un factor con dos niveles",
+    "text": "15.2 Un factor con dos niveles\nEmpezamos con una pregunta sencilla: ¿la masa corporal promedio es distinta entre machos y hembras?\n\nggplot(pinguinos, aes(x = sexo, y = masa)) +\n  geom_boxplot(width = 0.5) +\n  labs(x = \"Sexo\", y = \"Masa corporal (g)\")\n\n\n\n\n\n\nFigura 15.1: Masa corporal de los pingüinos según el sexo.\n\n\n\n\nPara incorporar el sexo al modelo necesitamos números. La solución es crear una variable que indique si se cumple o no una condición.\n\nUna variable indicadora (o dummy) vale 1 si la observación pertenece a una categoría y 0 si no pertenece.\n\nEn nuestro caso:\n\\[\nD_i = \\begin{cases} 1 & \\text{si el pingüino } i \\text{ es macho} \\\\ 0 & \\text{si el pingüino } i \\text{ es hembra} \\end{cases}\n\\]\ny el modelo tiene la misma forma que una regresión simple:\n\\[\ny_i = \\beta_0 + \\beta_1 D_i + \\varepsilon_i, \\qquad \\varepsilon_i \\overset{iid}{\\sim} N(0, \\sigma^2)\n\\]\n¿Qué significan los coeficientes?\nComo \\(D_i\\) solo puede valer 0 o 1, el modelo no describe una recta, sino dos medias:\n\\[\nE(Y \\mid D) = \\begin{cases} \\beta_0 & \\text{para las hembras } (D = 0) \\\\ \\beta_0 + \\beta_1 & \\text{para los machos } (D = 1) \\end{cases}\n\\]\n\nEl nivel al que le corresponde el 0 se llama categoría de referencia.\n\n\n\\(\\beta_0\\) es la media de la categoría de referencia.\n\n\\(\\beta_1\\) es la diferencia entre la media de la otra categoría y la de referencia.\n\n\nA diferencia de lo que pasaba con muchas regresiones de la Unidad 2, acá la ordenada al origen siempre tiene interpretación.\n\nEn R no hace falta crear la indicadora: si la explicativa es un factor, lm() lo hace por nosotros.\n\nmodelo &lt;- lm(masa ~ sexo, data = pinguinos)\nsummary(modelo)\n\n\nCall:\nlm(formula = masa ~ sexo, data = pinguinos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-1295.7  -595.7  -237.3   737.7  1754.3 \n\nCoefficients:\n            Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept)  3862.27      56.83  67.963  &lt; 2e-16 ***\nsexomacho     683.41      80.01   8.542  4.9e-16 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 730 on 331 degrees of freedom\nMultiple R-squared:  0.1806,    Adjusted R-squared:  0.1781 \nF-statistic: 72.96 on 1 and 331 DF,  p-value: 4.897e-16\n\n\nEl nombre sexomacho indica que la variable vale 1 para los machos. El modelo estimado es:\n\\[\n\\hat{y} = 3862{,}3 + 683{,}4\\,D\n\\]\n\nLa masa promedio estimada de las hembras es de 3862,3 g.\nLos machos pesan, en promedio, 683,4 g más que las hembras. Su masa promedio estimada es \\(3862{,}3 + 683{,}4 = 4545{,}7\\) g.\n\n\nEsas estimaciones son, exactamente, las medias muestrales de cada grupo:\n\npinguinos |&gt;\n  group_by(sexo) |&gt;\n  summarise(n = n(), media = mean(masa), desvio = sd(masa))\n\n# A tibble: 2 × 4\n  sexo       n media desvio\n  &lt;fct&gt;  &lt;int&gt; &lt;dbl&gt;  &lt;dbl&gt;\n1 hembra   165 3862.   666.\n2 macho    168 4546.   788.\n\n\nNo es casualidad. Mínimos cuadrados busca, para cada grupo, el número que minimiza la suma de los cuadrados de las distancias a sus observaciones, y ese número es la media.\n¿Hay diferencia entre los grupos?\nComo \\(\\beta_1\\) es la diferencia entre las dos medias poblacionales, preguntarnos si son distintas equivale a probar:\n\\[\nH_0)\\ \\beta_1 = 0 \\qquad\\qquad H_1)\\ \\beta_1 \\neq 0\n\\]\ncon la prueba \\(t\\) de siempre. En el ejemplo, \\(t_{obs} = 8{,}54\\) y el p-valor es menor que \\(0{,}0001\\). Con un nivel de significación del 5%, rechazamos \\(H_0\\): hay evidencia de que la masa promedio de machos y hembras es distinta.\n\nEsta prueba ya la conocías: es el test \\(t\\) para comparar dos medias con muestras independientes y variancias iguales. Podés comprobarlo con t.test(masa ~ sexo, data = pinguinos, var.equal = TRUE). También coincide con el test \\(F\\) de regresión, porque hay una sola explicativa y entonces \\(F = t^2\\).",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Factores y variables indicadoras</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_1_indicadoras.html#la-elección-de-la-referencia",
+    "href": "capitulos/03_1_indicadoras.html#la-elección-de-la-referencia",
+    "title": "15  Factores y variables indicadoras",
+    "section": "\n15.3 La elección de la referencia",
+    "text": "15.3 La elección de la referencia\n¿Por qué las hembras valen 0 y los machos 1? Porque R ordena los niveles alfabéticamente y toma el primero como referencia. La elección es arbitraria, y se cambia con relevel():\n\npinguinos &lt;- pinguinos |&gt;\n  mutate(sexo_2 = relevel(sexo, ref = \"macho\"))\n\nmodelo_2 &lt;- lm(masa ~ sexo_2, data = pinguinos)\ncoef(modelo_2)\n\n (Intercept) sexo_2hembra \n   4545.6845    -683.4118 \n\n\nAhora la ordenada es la media de los machos, y el otro coeficiente es la misma diferencia con el signo cambiado. Cambian los coeficientes y su interpretación, pero no cambia nada de lo importante: los valores ajustados, los residuos, el \\(R^2\\) y la conclusión del test son idénticos.\n\nConviene elegir como referencia una categoría que facilite la comparación: el tratamiento habitual, el grupo control o el más numeroso. Y, al interpretar, hay que aclarar siempre cuál es. Decir “el coeficiente vale 683” no significa nada si no se sabe contra quién se compara.\n\n\nHay otras codificaciones posibles. Supongamos que definimos \\(D_i = 1\\) para los machos y \\(D_i = -1\\) para las hembras. Escribí la media de cada grupo en función de \\(\\beta_0\\) y \\(\\beta_1\\). ¿Qué representa ahora cada coeficiente? ¿Cuánto valdrían sus estimaciones?",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Factores y variables indicadoras</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_1_indicadoras.html#más-de-dos-niveles",
+    "href": "capitulos/03_1_indicadoras.html#más-de-dos-niveles",
+    "title": "15  Factores y variables indicadoras",
+    "section": "\n15.4 Más de dos niveles",
+    "text": "15.4 Más de dos niveles\nLa especie tiene tres niveles: Adelie, Chinstrap y Gentoo. Una idea tentadora es codificarlos como 1, 2 y 3 y usar esa variable en el modelo.\nNo hay que hacerlo. Al poner esos números le estaríamos diciendo al modelo que las especies tienen un orden y que la diferencia de masa entre Adelie y Chinstrap es igual a la diferencia entre Chinstrap y Gentoo. Nada de eso tiene por qué ser cierto. Además, con otro orden obtendríamos otro modelo.\nLo correcto es usar varias indicadoras. ¿Cuántas? Con dos alcanza:\n\\[\nD_{i1} = \\begin{cases} 1 & \\text{si } i \\text{ es Chinstrap} \\\\ 0 & \\text{en otro caso} \\end{cases}\n\\qquad\nD_{i2} = \\begin{cases} 1 & \\text{si } i \\text{ es Gentoo} \\\\ 0 & \\text{en otro caso} \\end{cases}\n\\]\n\n\nEspecie\n\\(D_1\\)\n\\(D_2\\)\n\n\n\nAdelie (referencia)\n0\n0\n\n\nChinstrap\n1\n0\n\n\nGentoo\n0\n1\n\n\n\nSi las dos valen 0, ya sabemos que el pingüino es Adelie: una tercera indicadora no agregaría información.\n\nPara incorporar un factor con \\(a\\) niveles se necesitan \\(a - 1\\) variables indicadoras. El nivel que no tiene indicadora propia es la categoría de referencia.\n\n\n¿Y si agregamos las tres? Para cada pingüino, la suma de las tres indicadoras sería siempre 1, es decir, igual a la columna de unos de la matriz \\(\\mathbf{X}\\). Con una columna que es suma de otras, \\(\\mathbf{X}^\\top\\mathbf{X}\\) no tiene inversa y los coeficientes no se pueden calcular de manera única.\n\nCon model.matrix() podemos ver las columnas que arma R. Miramos un pingüino de cada especie:\n\nuno_por_especie &lt;- pinguinos |&gt;\n  group_by(especie) |&gt;\n  slice(1) |&gt;\n  ungroup()\n\nmodel.matrix(~ especie, data = uno_por_especie)[, 1:3]\n\n  (Intercept) especieChinstrap especieGentoo\n1           1                0             0\n2           1                1             0\n3           1                0             1\n\n\nLa primera columna es la de unos, y las otras dos son \\(D_1\\) y \\(D_2\\).\n\nAtención con los factores codificados con números. Es común que una base traiga 1 = “bajo”, 2 = “medio”, 3 = “alto”, o un código de región. Para R esa columna es numérica, y lm() le va a estimar una pendiente. Hay que convertirla antes con factor().",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Factores y variables indicadoras</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_1_indicadoras.html#para-cerrar",
+    "href": "capitulos/03_1_indicadoras.html#para-cerrar",
+    "title": "15  Factores y variables indicadoras",
+    "section": "\n15.5 Para cerrar",
+    "text": "15.5 Para cerrar\n\nUn factor con \\(a\\) niveles entra al modelo con \\(a - 1\\) indicadoras.\nSi no hay otras explicativas, la ordenada es la media de la categoría de referencia, y cada uno de los otros coeficientes es una diferencia con respecto a ella.\nCambiar la referencia cambia los coeficientes, pero no el modelo ajustado.\n\nEn el próximo capítulo usamos estas ideas para comparar las medias de las tres especies.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Factores y variables indicadoras</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_2_un_factor.html",
+    "href": "capitulos/03_2_un_factor.html",
+    "title": "16  Modelo con un factor",
+    "section": "",
+    "text": "16.1 El modelo\nQueremos saber si la masa corporal promedio de los pingüinos es distinta según la especie. Empezamos explorando los datos:\nlibrary(dplyr)\nlibrary(ggplot2)\n\npinguinos &lt;- read.csv(\"datos/pinguinos.csv\", stringsAsFactors = TRUE)\n\npinguinos |&gt;\n  group_by(especie) |&gt;\n  summarise(n = n(), media = mean(masa), desvio = sd(masa))\n\n# A tibble: 3 × 4\n  especie       n media desvio\n  &lt;fct&gt;     &lt;int&gt; &lt;dbl&gt;  &lt;dbl&gt;\n1 Adelie      146 3706.   459.\n2 Chinstrap    68 3733.   384.\n3 Gentoo      119 5092.   501.\nggplot(pinguinos, aes(x = especie, y = masa)) +\n  geom_boxplot(width = 0.5) +\n  stat_summary(fun = mean, geom = \"point\", shape = 18, size = 4,\n               colour = \"white\") +\n  labs(x = \"Especie\", y = \"Masa corporal (g)\")\n\n\n\n\n\n\nFigura 16.1: Masa corporal según la especie. Los rombos indican las medias.\nLos Gentoo son claramente más pesados. Entre Adelie y Chinstrap casi no se nota diferencia.\nCon las indicadoras del Capítulo 15, tomando Adelie como referencia, el modelo es:\n\\[\ny_i = \\beta_0 + \\beta_1D_{i1} + \\beta_2D_{i2} + \\varepsilon_i, \\qquad \\varepsilon_i \\overset{iid}{\\sim} N(0, \\sigma^2)\n\\]\ndonde \\(D_{i1}\\) indica si el pingüino es Chinstrap y \\(D_{i2}\\) si es Gentoo. Entonces, las medias de cada especie son:\n\\[\nE(Y \\mid \\text{especie}) = \\begin{cases}\n\\mu_A = \\beta_0 & \\text{Adelie} \\\\\n\\mu_C = \\beta_0 + \\beta_1 & \\text{Chinstrap} \\\\\n\\mu_G = \\beta_0 + \\beta_2 & \\text{Gentoo}\n\\end{cases}\n\\]",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>16</span>  <span class='chapter-title'>Modelo con un factor</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_2_un_factor.html#el-modelo",
+    "href": "capitulos/03_2_un_factor.html#el-modelo",
+    "title": "16  Modelo con un factor",
+    "section": "",
+    "text": "Los supuestos son los de siempre, leídos en términos de grupos: dentro de cada especie la masa tiene distribución normal, con la misma variancia en todas, y las observaciones son independientes. En la Unidad 4 vemos cómo revisarlos.\n\n\n\nmodelo &lt;- lm(masa ~ especie, data = pinguinos)\nsummary(modelo)\n\n\nCall:\nlm(formula = masa ~ especie, data = pinguinos)\n\nResiduals:\n     Min       1Q   Median       3Q      Max \n-1142.44  -342.44   -33.09   307.56  1207.56 \n\nCoefficients:\n                 Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept)       3706.16      38.14  97.184   &lt;2e-16 ***\nespecieChinstrap    26.92      67.65   0.398    0.691    \nespecieGentoo     1386.27      56.91  24.359   &lt;2e-16 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 460.8 on 330 degrees of freedom\nMultiple R-squared:  0.6745,    Adjusted R-squared:  0.6725 \nF-statistic: 341.9 on 2 and 330 DF,  p-value: &lt; 2.2e-16\n\n\n\nLa masa promedio estimada de los Adelie es de 3706,2 g.\nLos Chinstrap pesan, en promedio, 26,9 g más que los Adelie.\nLos Gentoo pesan, en promedio, 1386,3 g más que los Adelie.\n\n¿Y la diferencia entre Gentoo y Chinstrap? No aparece en la salida, pero se calcula restando: \\(\\hat\\beta_2 - \\hat\\beta_1 = 1386{,}27 - 26{,}92 = 1359{,}35\\) g.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>16</span>  <span class='chapter-title'>Modelo con un factor</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_2_un_factor.html#sec-anova",
+    "href": "capitulos/03_2_un_factor.html#sec-anova",
+    "title": "16  Modelo con un factor",
+    "section": "\n16.2 ¿Influye el factor?",
+    "text": "16.2 ¿Influye el factor?\nSi la especie no tuviera ningún efecto, las tres medias serían iguales. Como las diferencias con la referencia son \\(\\beta_1\\) y \\(\\beta_2\\), las hipótesis se pueden escribir de dos maneras equivalentes:\n\n\n\n\n\n\n\n\nCon las medias\nCon los coeficientes\n\n\n\n\\(H_0)\\)\n\\(\\mu_A = \\mu_C = \\mu_G\\)\n\\(\\beta_1 = \\beta_2 = 0\\)\n\n\n\\(H_1)\\)\nal menos una media es distinta\nal menos un \\(\\beta_j \\neq 0\\), \\(j = 1, 2\\)\n\n\n\n\nEs el test de regresión de la Sección 11.1, con \\(p = a - 1\\). Con un solo factor, las sumas de cuadrados tienen una lectura muy intuitiva. Llamamos \\(\\bar{y}_g\\) y \\(n_g\\) a la media y la cantidad de observaciones del grupo \\(g\\), e \\(\\bar{y}\\) a la media general:\n\\[\n\\underbrace{\\sum_{i=1}^{n}(y_i - \\bar{y})^2}_{SCT} \\;=\\;\n\\underbrace{\\sum_{g=1}^{a} n_g(\\bar{y}_g - \\bar{y})^2}_{SCR \\text{ (entre grupos)}} \\;+\\;\n\\underbrace{\\sum_{g=1}^{a}\\ \\sum_{i \\in g}(y_i - \\bar{y}_g)^2}_{SCE \\text{ (dentro de los grupos)}}\n\\]\nLos datos varían por dos motivos: porque los grupos son distintos entre sí y porque, dentro de cada grupo, los individuos no son todos iguales. Si lo primero es mucho mayor que lo segundo, desconfiamos de que las medias sean iguales.\n\nPara un factor con \\(a\\) niveles, la tabla de análisis de la variancia (ANOVA) es:\n\n\n\n\n\n\n\n\n\nFuente de variación\nSC\nGL\nCuadrado medio\n\\(F\\)\n\n\n\nEntre grupos (factor)\n\\(SCR\\)\n\\(a - 1\\)\n\\(CMR = SCR/(a-1)\\)\n\\(CMR/CME\\)\n\n\nDentro de los grupos (error)\n\\(SCE\\)\n\\(n - a\\)\n\\(CME = SCE/(n-a)\\)\n\n\n\nTotal\n\\(SCT\\)\n\\(n - 1\\)\n\n\n\n\n\nBajo \\(H_0\\), \\(F \\sim F_{a-1,\\,n-a}\\). Rechazamos \\(H_0\\) si \\(F_{obs} &gt; F_{a-1,\\,n-a;\\,1-\\alpha}\\) o si el p-valor es menor que \\(\\alpha\\).\n\n\n\nanova(modelo)\n\nAnalysis of Variance Table\n\nResponse: masa\n           Df    Sum Sq  Mean Sq F value    Pr(&gt;F)    \nespecie     2 145190219 72595110  341.89 &lt; 2.2e-16 ***\nResiduals 330  70069447   212332                      \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\n\nLa estadística es \\(F_{obs} = 341{,}9\\), muy superior al valor crítico \\(F_{2,\\,330;\\,0{,}95} = 3{,}02\\), y el p-valor es menor que \\(0{,}0001\\). Con un nivel de significación del 5%, rechazamos \\(H_0\\): hay evidencia de que la masa promedio de al menos una especie es distinta de las demás.\n\n\nEl nombre confunde: el análisis de la variancia sirve para comparar medias. Se llama así porque lo hace comparando dos variaciones, la que hay entre los grupos y la que hay dentro de ellos.\n\nNo alcanza con mirar los p-valores del resumen\nEn la salida de summary(), el p-valor de Chinstrap es 0,691. ¿Quiere decir que la especie no importa? No. Esa fila compara solo a los Chinstrap con la referencia, los Adelie. Si la referencia fuera Gentoo, los dos coeficientes serían significativos:\n\notra_referencia &lt;- pinguinos |&gt;\n  mutate(especie = relevel(especie, ref = \"Gentoo\"))\n\ncoef(summary(lm(masa ~ especie, data = otra_referencia)))\n\n                  Estimate Std. Error   t value      Pr(&gt;|t|)\n(Intercept)       5092.437   42.24097 120.55682 6.307697e-275\nespecieAdelie    -1386.273   56.90893 -24.35949  1.009947e-75\nespecieChinstrap -1359.349   70.04873 -19.40576  1.662224e-56\n\n\n\nLas pruebas \\(t\\) de cada indicadora dependen de la categoría de referencia. Para saber si un factor tiene efecto hay que probar todas sus indicadoras juntas, con un test \\(F\\). Por la misma razón, no se saca del modelo una indicadora sola: el factor entra o sale completo.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>16</span>  <span class='chapter-title'>Modelo con un factor</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_2_un_factor.html#sec-comparaciones",
+    "href": "capitulos/03_2_un_factor.html#sec-comparaciones",
+    "title": "16  Modelo con un factor",
+    "section": "\n16.3 ¿Cuáles son distintas? Comparaciones múltiples",
+    "text": "16.3 ¿Cuáles son distintas? Comparaciones múltiples\nRechazar \\(H_0\\) nos dice que hay alguna diferencia, pero no dónde está. Con tres especies hay tres comparaciones posibles: \\(\\mu_C - \\mu_A\\), \\(\\mu_G - \\mu_A\\) y \\(\\mu_G - \\mu_C\\). En general, con \\(a\\) niveles hay \\(a(a-1)/2\\) pares.\nEl problema de hacer muchas pruebas\nLo primero que se nos ocurre es hacer un test \\(t\\) para cada par. Pero cada prueba tiene probabilidad \\(\\alpha\\) de encontrar una diferencia que no existe, y al acumular pruebas crece la probabilidad de equivocarnos en al menos una. Si todas las medias fueran iguales y las \\(k\\) pruebas fueran independientes, esa probabilidad sería \\(1 - (1 - \\alpha)^{k}\\):\n\n\n\n\n\n\n\n\nNiveles del factor\nComparaciones\nNivel de cada prueba\nError en al menos una\n\n\n\n3\n3\n0,05\n0,143\n\n\n4\n6\n0,05\n0,265\n\n\n6\n15\n0,05\n0,537\n\n\n\n\nLas comparaciones de a pares no son independientes, porque comparten grupos. Los valores de la tabla son una aproximación, pero el problema es el mismo.\n\nLos métodos de comparaciones múltiples controlan ese error conjunto. Hay varios. Nosotros usamos uno de los más difundidos, el test de Tukey.\nTest de Tukey\nLa idea es exigir una diferencia más grande que la que pediría un test \\(t\\) común.\n\nTest HSD de Tukey (honestly significant difference). Para cada par de grupos \\(g\\) y \\(h\\) se prueba \\(H_0)\\ \\mu_g = \\mu_h\\), y se rechaza si\n\\[\n|\\bar{y}_g - \\bar{y}_h| &gt; q_{a,\\,n-a;\\,1-\\alpha}\\,\\sqrt{\\frac{CME}{2}\\left(\\frac{1}{n_g} + \\frac{1}{n_h}\\right)}\n\\]\nEl lado derecho es el rango crítico, y \\(q\\) es un percentil de la distribución del rango studentizado. La probabilidad de cometer algún error de tipo I en el conjunto de todas las comparaciones es, como máximo, \\(\\alpha\\).\n\nLa distribución del rango studentizado describe la distancia, estandarizada, entre la mayor y la menor de \\(a\\) medias muestrales cuando las medias poblacionales son iguales. En R, sus percentiles se calculan con qtukey().\n\nComparamos Chinstrap con Adelie paso a paso:\n\nn_especie &lt;- table(pinguinos$especie)\nn_A &lt;- n_especie[[\"Adelie\"]]\nn_C &lt;- n_especie[[\"Chinstrap\"]]\n\nCME &lt;- sigma(modelo)^2\nq &lt;- qtukey(0.95, nmeans = 3, df = 330)\n\nq * sqrt(CME / 2 * (1 / n_A + 1 / n_C))\n\n[1] 159.2767\n\n\nLa diferencia observada es de 26,9 g, menor que el rango crítico de 159,3 g. No rechazamos \\(H_0\\): no hay evidencia de que esas dos medias difieran.\n\nSi los grupos tienen tamaños distintos, el rango crítico cambia de un par a otro. Por suerte, TukeyHSD() hace todas las cuentas. Necesita el modelo ajustado con aov(), que es el mismo modelo con otra presentación:\n\ntukey &lt;- TukeyHSD(aov(masa ~ especie, data = pinguinos))\ntukey\n\n  Tukey multiple comparisons of means\n    95% family-wise confidence level\n\nFit: aov(formula = masa ~ especie, data = pinguinos)\n\n$especie\n                       diff       lwr       upr    p adj\nChinstrap-Adelie   26.92385 -132.3528  186.2005 0.916431\nGentoo-Adelie    1386.27259 1252.2897 1520.2554 0.000000\nGentoo-Chinstrap 1359.34874 1194.4304 1524.2671 0.000000\n\n\nCada fila muestra la diferencia de medias (diff), los límites de un intervalo de confianza (lwr y upr) y el p-valor ajustado (p adj), que ya tiene en cuenta que las comparaciones son varias. Se compara directamente con \\(\\alpha\\).\n\nCon un nivel de significación conjunto del 5%:\n\nLa masa promedio de los Gentoo es distinta de la de las otras dos especies. Con una confianza conjunta del 95%, la diferencia con los Adelie está entre 1252 y 1520 g, y con los Chinstrap, entre 1194 y 1524 g.\nNo hay evidencia de que las medias de Adelie y Chinstrap difieran (p-valor ajustado: 0,916).\n\n\nUn gráfico resume todo. Los intervalos que no incluyen al 0 corresponden a pares con diferencias significativas:\n\n\n\n\n\n\n\nFigura 16.2: Intervalos de confianza de Tukey para las diferencias de masa media.\n\n\n\n\n\nSe obtiene un gráfico parecido con plot(tukey).\n\n\nHacé el mismo análisis con el largo de la aleta como respuesta. ¿Se llega a las mismas conclusiones que con la masa?",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>16</span>  <span class='chapter-title'>Modelo con un factor</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_2_un_factor.html#para-cerrar",
+    "href": "capitulos/03_2_un_factor.html#para-cerrar",
+    "title": "16  Modelo con un factor",
+    "section": "\n16.4 Para cerrar",
+    "text": "16.4 Para cerrar\nEl camino para comparar las medias de varios grupos es:\n\n\nExplorar: medidas resumen y diagramas de caja por grupo.\n\nProbar si hay alguna diferencia con el test \\(F\\).\nSi se rechaza \\(H_0\\), buscar dónde está con comparaciones múltiples.\n\nLa especie explica el 67% de la variabilidad de la masa. Pero vimos que el sexo también influye. ¿Qué pasa si consideramos los dos factores a la vez?",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>16</span>  <span class='chapter-title'>Modelo con un factor</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_3_dos_factores.html",
+    "href": "capitulos/03_3_dos_factores.html",
+    "title": "17  Modelo con dos o más factores",
+    "section": "",
+    "text": "17.1 Dos factores a la vez\nLa masa de los pingüinos cambia según la especie y según el sexo. Ahora queremos estudiar los dos factores juntos:\nlibrary(dplyr)\nlibrary(ggplot2)\n\npinguinos &lt;- read.csv(\"datos/pinguinos.csv\", stringsAsFactors = TRUE)\n\nmedias &lt;- pinguinos |&gt;\n  group_by(especie, sexo) |&gt;\n  summarise(n = n(), media = mean(masa), .groups = \"drop\")\nmedias\n\n# A tibble: 6 × 4\n  especie   sexo       n media\n  &lt;fct&gt;     &lt;fct&gt;  &lt;int&gt; &lt;dbl&gt;\n1 Adelie    hembra    73 3369.\n2 Adelie    macho     73 4043.\n3 Chinstrap hembra    34 3527.\n4 Chinstrap macho     34 3939.\n5 Gentoo    hembra    58 4680.\n6 Gentoo    macho     61 5485.\nCon 3 especies y 2 sexos hay \\(3 \\times 2 = 6\\) combinaciones, y tenemos datos de todas. La forma habitual de graficarlas es un gráfico de perfiles: un factor en el eje horizontal y una línea para cada nivel del otro.\nggplot(medias, aes(x = sexo, y = media, colour = especie, group = especie)) +\n  geom_line(aes(linetype = especie), linewidth = 1) +\n  geom_point(aes(shape = especie), size = 3) +\n  scale_colour_manual(values = c(\"#2E8BC0\", \"#DD6E42\", \"#12355B\")) +\n  labs(x = \"Sexo\", y = \"Masa media (g)\", colour = \"Especie\",\n       linetype = \"Especie\", shape = \"Especie\")\n\n\n\n\n\n\nFigura 17.1: Masa media observada según el sexo y la especie.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>17</span>  <span class='chapter-title'>Modelo con dos o más factores</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_3_dos_factores.html#dos-factores-a-la-vez",
+    "href": "capitulos/03_3_dos_factores.html#dos-factores-a-la-vez",
+    "title": "17  Modelo con dos o más factores",
+    "section": "",
+    "text": "Las líneas unen medias de grupos distintos solo para facilitar la comparación. No hay valores intermedios entre “hembra” y “macho”.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>17</span>  <span class='chapter-title'>Modelo con dos o más factores</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_3_dos_factores.html#sec-dos-aditivo",
+    "href": "capitulos/03_3_dos_factores.html#sec-dos-aditivo",
+    "title": "17  Modelo con dos o más factores",
+    "section": "\n17.2 El modelo aditivo",
+    "text": "17.2 El modelo aditivo\nEl modelo más simple suma los efectos de los dos factores. Necesitamos dos indicadoras para la especie y una para el sexo:\n\n\n\\(D_{i1}\\) vale 1 si el pingüino es Chinstrap y 0 si no;\n\n\\(D_{i2}\\) vale 1 si es Gentoo y 0 si no;\n\n\\(S_i\\) vale 1 si es macho y 0 si es hembra.\n\n\\[\ny_i = \\beta_0 + \\beta_1D_{i1} + \\beta_2D_{i2} + \\beta_3S_i + \\varepsilon_i, \\qquad \\varepsilon_i \\overset{iid}{\\sim} N(0, \\sigma^2)\n\\]\nLa categoría de referencia ahora es una combinación: las hembras Adelie. Reemplazando las indicadoras obtenemos la media de cada grupo:\n\n\n\n\n\n\n\n\nEspecie\nHembras\nMachos\nDiferencia\n\n\n\nAdelie\n\\(\\beta_0\\)\n\\(\\beta_0 + \\beta_3\\)\n\\(\\beta_3\\)\n\n\nChinstrap\n\\(\\beta_0 + \\beta_1\\)\n\\(\\beta_0 + \\beta_1 + \\beta_3\\)\n\\(\\beta_3\\)\n\n\nGentoo\n\\(\\beta_0 + \\beta_2\\)\n\\(\\beta_0 + \\beta_2 + \\beta_3\\)\n\\(\\beta_3\\)\n\n\n\nLa última columna muestra lo que supone este modelo: la diferencia entre machos y hembras es la misma en todas las especies. En el gráfico de perfiles, eso equivale a líneas paralelas.\n\n\naditivo &lt;- lm(masa ~ especie + sexo, data = pinguinos)\ncoef(summary(aditivo))\n\n                   Estimate Std. Error     t value      Pr(&gt;|t|)\n(Intercept)      3372.38681   31.42724 107.3077587 4.341117e-258\nespecieChinstrap   26.92385   46.48341   0.5792142  5.628410e-01\nespecieGentoo    1377.85803   39.10409  35.2356475 1.051670e-113\nsexomacho         667.55515   34.70397  19.2356975  8.729411e-56\n\n\n\nLa masa promedio estimada de las hembras Adelie es de 3372,4 g.\n\nPara un mismo sexo, los Chinstrap pesan en promedio 26,9 g más que los Adelie, y los Gentoo, 1377,9 g más que los Adelie.\n\nPara una misma especie, los machos pesan en promedio 667,6 g más que las hembras.\n\nPor ejemplo, la masa promedio estimada de los machos Gentoo es \\(\\hat\\beta_0 + \\hat\\beta_2 + \\hat\\beta_3 = 5417{,}8\\) g.\n\nEl “manteniendo constantes las demás variables” de la regresión múltiple se transforma en “para un mismo nivel del otro factor”.\n\nCon un solo factor, las estimaciones coincidían con las medias muestrales. En el modelo aditivo ya no: hay 6 grupos y solo 4 coeficientes, así que el modelo no puede reproducir las 6 medias. Los machos Gentoo, por ejemplo, tienen una media observada de 5484,8 g.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>17</span>  <span class='chapter-title'>Modelo con dos o más factores</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_3_dos_factores.html#sec-dos-interaccion",
+    "href": "capitulos/03_3_dos_factores.html#sec-dos-interaccion",
+    "title": "17  Modelo con dos o más factores",
+    "section": "\n17.3 El modelo con interacción",
+    "text": "17.3 El modelo con interacción\n¿Es razonable suponer que la diferencia entre machos y hembras es igual en todas las especies? En la Figura 17.1 las líneas no parecen paralelas: la de los Chinstrap es más chata que las otras.\n\nHay interacción entre dos factores cuando el efecto de uno depende del nivel del otro.\n\nEs la misma idea que vimos en el Capítulo 12, y se incorpora igual: agregando productos. Como la especie tiene dos indicadoras, son dos términos:\n\\[\ny_i = \\beta_0 + \\beta_1D_{i1} + \\beta_2D_{i2} + \\beta_3S_i + \\beta_4D_{i1}S_i + \\beta_5D_{i2}S_i + \\varepsilon_i\n\\]\n\nLa interacción entre un factor con \\(a\\) niveles y otro con \\(b\\) niveles agrega \\((a-1)(b-1)\\) términos al modelo.\n\nVolvemos a armar la tabla de medias:\n\n\n\n\n\n\n\n\nEspecie\nHembras\nMachos\nDiferencia\n\n\n\nAdelie\n\\(\\beta_0\\)\n\\(\\beta_0 + \\beta_3\\)\n\\(\\beta_3\\)\n\n\nChinstrap\n\\(\\beta_0 + \\beta_1\\)\n\\(\\beta_0 + \\beta_1 + \\beta_3 + \\beta_4\\)\n\\(\\beta_3 + \\beta_4\\)\n\n\nGentoo\n\\(\\beta_0 + \\beta_2\\)\n\\(\\beta_0 + \\beta_2 + \\beta_3 + \\beta_5\\)\n\\(\\beta_3 + \\beta_5\\)\n\n\n\nAhora cada especie tiene su propia diferencia entre sexos. Los coeficientes \\(\\beta_4\\) y \\(\\beta_5\\) miden cuánto se aparta la de cada especie de la diferencia que hay en la referencia.\n\n\ninteraccion &lt;- lm(masa ~ especie * sexo, data = pinguinos)\ncoef(summary(interaccion))\n\n                            Estimate Std. Error   t value      Pr(&gt;|t|)\n(Intercept)                3368.8356   36.21222 93.030365 2.553747e-237\nespecieChinstrap            158.3703   64.24029  2.465279  1.420387e-02\nespecieGentoo              1310.9058   54.42228 24.087666  1.921046e-74\nsexomacho                   674.6575   51.21181 13.173867  4.371987e-32\nespecieChinstrap:sexomacho -262.8928   90.84950 -2.893718  4.062690e-03\nespecieGentoo:sexomacho     130.4372   76.43559  1.706498  8.886486e-02\n\n\n\nLa masa promedio estimada de las hembras Adelie es de 3368,8 g.\n\nEntre las hembras, las Chinstrap pesan en promedio 158,4 g más que las Adelie, y las Gentoo, 1310,9 g más.\n\nEntre los Adelie, los machos pesan en promedio 674,7 g más que las hembras.\nLa diferencia entre machos y hembras es 262,9 g menor en los Chinstrap que en los Adelie: vale \\(674{,}7 - 262{,}9 = 411{,}8\\) g.\nEn los Gentoo es 130,4 g mayor que en los Adelie: vale \\(674{,}7 + 130{,}4 = 805{,}1\\) g.\n\n\nEste modelo tiene tantos coeficientes como grupos, así que sus estimaciones vuelven a coincidir con las medias muestrales.\n\nCambió el significado de los coeficientes. En el modelo aditivo, \\(\\beta_3\\) era la diferencia entre sexos en cualquier especie. Con interacción, es la diferencia solo en los Adelie. Lo mismo pasa con \\(\\beta_1\\) y \\(\\beta_2\\), que ahora comparan especies solo entre las hembras.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>17</span>  <span class='chapter-title'>Modelo con dos o más factores</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_3_dos_factores.html#sec-orden-tests",
+    "href": "capitulos/03_3_dos_factores.html#sec-orden-tests",
+    "title": "17  Modelo con dos o más factores",
+    "section": "\n17.4 ¿Qué probamos primero?",
+    "text": "17.4 ¿Qué probamos primero?\nCon dos factores hay tres preguntas: ¿hay interacción?, ¿influye el sexo?, ¿influye la especie? Siempre se empieza por la interacción, porque de su respuesta depende que las otras tengan sentido.\n\n\nProbar la interacción.\nSi se rechaza \\(H_0\\), nos quedamos con el modelo con interacción. No corresponde hablar de “el” efecto de un factor: hay que describirlo para cada nivel del otro.\nSi no se rechaza \\(H_0\\), pasamos al modelo aditivo y probamos cada factor por separado.\n\n\nPaso 1: la interacción\n\\[\nH_0)\\ \\beta_4 = \\beta_5 = 0 \\qquad\\qquad H_1)\\ \\text{al menos uno es distinto de cero}\n\\]\nSon dos coeficientes, así que usamos el test F parcial de la Sección 11.2.1. El modelo reducido es el aditivo:\n\nanova(aditivo, interaccion)\n\nAnalysis of Variance Table\n\nModel 1: masa ~ especie + sexo\nModel 2: masa ~ especie * sexo\n  Res.Df      RSS Df Sum of Sq     F    Pr(&gt;F)    \n1    329 32979185                                 \n2    327 31302628  2   1676557 8.757 0.0001973 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\n\n\nCon \\(F_{obs} = 8{,}76\\) y un p-valor de 0,0002, rechazamos \\(H_0\\) con un nivel de significación del 5%. Hay evidencia de que la diferencia de masa promedio entre machos y hembras depende de la especie.\nEntonces, nos detenemos acá e informamos la diferencia en cada especie: los machos superan a las hembras, en promedio, en 675 g en los Adelie, 412 g en los Chinstrap y 805 g en los Gentoo.\n\nOtra vez, no alcanza con mirar los p-valores individuales. El de especieGentoo:sexomacho es 0,089, pero solo compara a los Gentoo con los Adelie. La interacción se prueba completa.\nPaso 2: los efectos de cada factor\nSi la interacción no hubiera sido significativa, trabajaríamos con el modelo aditivo de la Sección 17.2. Las hipótesis serían:\n\n\nEfecto del sexo: \\(H_0)\\ \\beta_3 = 0\\). Es un solo coeficiente, así que sirve la prueba \\(t\\) o el test F parcial.\n\nEfecto de la especie: \\(H_0)\\ \\beta_1 = \\beta_2 = 0\\). Son dos coeficientes: va el test F parcial.\n\nEn cada caso, el modelo reducido es el que no tiene el factor que se pone a prueba. Para la especie, el código sería:\n\nsolo_sexo &lt;- lm(masa ~ sexo, data = pinguinos)\nanova(solo_sexo, aditivo)\n\n\n¿Y si usamos anova(aditivo)? Las sumas de cuadrados que muestra son secuenciales, como vimos en la Sección 11.1. Si los grupos no tienen todos el mismo tamaño, el resultado depende del orden en que escribimos los factores. Comparar dos modelos evita el problema y deja en claro qué se está probando.\n\n\nCon los mismos datos, estudiá el largo del pico en función de la especie y el sexo. ¿Hay evidencia de interacción? Según lo que obtengas, seguí el camino que corresponda y redactá una conclusión.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>17</span>  <span class='chapter-title'>Modelo con dos o más factores</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_3_dos_factores.html#más-de-dos-factores",
+    "href": "capitulos/03_3_dos_factores.html#más-de-dos-factores",
+    "title": "17  Modelo con dos o más factores",
+    "section": "\n17.5 Más de dos factores",
+    "text": "17.5 Más de dos factores\nTodo se extiende sin ideas nuevas. Con tres factores podríamos incluir sus indicadoras, las interacciones de a dos y también la interacción triple. Pero la cantidad de coeficientes crece muy rápido, las interacciones entre tres factores son difíciles de interpretar y algunas combinaciones pueden quedar con pocos datos, o con ninguno.\n\nNos pasaría con la isla: los Gentoo solo se observaron en Biscoe y los Chinstrap solo en Dream. Con estos datos no se puede estimar la interacción completa entre la especie y la isla, porque faltan combinaciones.\n\nEl principio de jerarquía sigue valiendo: si el modelo incluye una interacción, también debe incluir los factores que la forman.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>17</span>  <span class='chapter-title'>Modelo con dos o más factores</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_3_dos_factores.html#para-cerrar",
+    "href": "capitulos/03_3_dos_factores.html#para-cerrar",
+    "title": "17  Modelo con dos o más factores",
+    "section": "\n17.6 Para cerrar",
+    "text": "17.6 Para cerrar\n\nEn el modelo aditivo, el efecto de un factor es igual en todos los niveles del otro. Las líneas del gráfico de perfiles son paralelas.\nCon interacción, el efecto de un factor depende del nivel del otro. Las líneas no son paralelas.\nSiempre se prueba primero la interacción.\n\nNos falta un caso: cuando una explicativa es un factor y la otra es cuantitativa. Ahí las líneas dejan de ser una ayuda visual y pasan a ser verdaderas rectas.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>17</span>  <span class='chapter-title'>Modelo con dos o más factores</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_4_cuali_cuanti.html",
+    "href": "capitulos/03_4_cuali_cuanti.html",
+    "title": "18  Predictores cualitativos y cuantitativos",
+    "section": "",
+    "text": "18.1 Un ejemplo de control de calidad\nEn un estudio se quiere saber cómo influye la cantidad de cemento en la deformación del hormigón, y si esa relación es distinta según el tipo de aditivo que se use, A o B. Hay 20 muestras:\nlibrary(dplyr)\nlibrary(ggplot2)\n\nhormigon &lt;- read.csv(\"datos/hormigon.csv\", stringsAsFactors = TRUE)\nhead(hormigon, 3)\n\n  cemento aditivo deformacion\n1     610       A       18.73\n2     950       A       14.52\n3     720       A       17.43\nEl cemento está en kg/m³ y la deformación, en mm. Si ignoramos el aditivo, ajustamos una regresión simple:\nuna_recta &lt;- lm(deformacion ~ cemento, data = hormigon)\ncoef(summary(una_recta))\n\n               Estimate Std. Error   t value     Pr(&gt;|t|)\n(Intercept) 43.61672427 9.60323090  4.541880 0.0002525738\ncemento     -0.02544667 0.01254628 -2.028225 0.0576001212\nEl p-valor de la pendiente es 0,058: al 5%, no alcanza para concluir que el cemento influya. Sin embargo, al distinguir los aditivos aparece otra historia:\nggplot(hormigon, aes(x = cemento, y = deformacion)) +\n  geom_smooth(method = \"lm\", formula = y ~ x, se = FALSE,\n              colour = \"grey65\", linetype = 2) +\n  geom_point(aes(colour = aditivo, shape = aditivo), size = 2.5) +\n  scale_colour_manual(values = c(\"#2E8BC0\", \"#DD6E42\")) +\n  labs(x = \"Cemento (kg/m³)\", y = \"Deformación (mm)\",\n       colour = \"Aditivo\", shape = \"Aditivo\")\n\n\n\n\n\n\nFigura 18.1: Deformación del hormigón según la cantidad de cemento y el tipo de aditivo. La línea gris ignora el aditivo.\nLos puntos forman dos franjas. En las dos, a más cemento, menos deformación, pero con el aditivo B la deformación es mucho mayor. La recta única pasa por el medio, lejos de casi todos los puntos.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>18</span>  <span class='chapter-title'>Predictores cualitativos y cuantitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_4_cuali_cuanti.html#sec-paralelas",
+    "href": "capitulos/03_4_cuali_cuanti.html#sec-paralelas",
+    "title": "18  Predictores cualitativos y cuantitativos",
+    "section": "\n18.2 Rectas paralelas: el modelo aditivo",
+    "text": "18.2 Rectas paralelas: el modelo aditivo\nLlamamos \\(x_i\\) a la cantidad de cemento y definimos la indicadora \\(D_i\\), que vale 1 si la muestra usa el aditivo B y 0 si usa el A. El modelo sin interacción es:\n\\[\ny_i = \\beta_0 + \\beta_1x_i + \\beta_2D_i + \\varepsilon_i, \\qquad \\varepsilon_i \\overset{iid}{\\sim} N(0, \\sigma^2)\n\\]\nReemplazamos \\(D\\) por sus dos valores:\n\\[\nE(Y \\mid x, D) = \\begin{cases}\n\\beta_0 + \\beta_1x & \\text{con el aditivo A} \\\\\n(\\beta_0 + \\beta_2) + \\beta_1x & \\text{con el aditivo B}\n\\end{cases}\n\\]\nSon dos rectas con distinta ordenada y la misma pendiente, es decir, paralelas.\n\nEn el modelo aditivo con una explicativa cuantitativa \\(x\\) y un factor de dos niveles:\n\n\n\\(\\beta_0\\) es la ordenada al origen de la categoría de referencia;\n\n\\(\\beta_1\\) es el cambio en la respuesta media cuando \\(x\\) aumenta una unidad, igual en los dos grupos;\n\n\\(\\beta_2\\) es la distancia vertical entre las rectas: la diferencia de medias entre los grupos para un mismo valor de \\(x\\).\n\n\n\n\naditivo &lt;- lm(deformacion ~ cemento + aditivo, data = hormigon)\nsummary(aditivo)\n\n\nCall:\nlm(formula = deformacion ~ cemento + aditivo, data = hormigon)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-5.5527 -1.7868 -0.0016  1.8395  4.9838 \n\nCoefficients:\n            Estimate Std. Error t value Pr(&gt;|t|)    \n(Intercept) 36.98560    3.51038  10.536 7.16e-09 ***\ncemento     -0.02661    0.00452  -5.887 1.79e-05 ***\naditivoB    15.00425    1.35967  11.035 3.59e-09 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 3.039 on 17 degrees of freedom\nMultiple R-squared:  0.9003,    Adjusted R-squared:  0.8886 \nF-statistic: 76.75 on 2 and 17 DF,  p-value: 3.086e-09\n\n\nLas rectas estimadas son:\n\ncon el aditivo A, \\(\\hat{y} = 36{,}99 - 0{,}0266\\,x\\);\ncon el aditivo B, \\(\\hat{y} = (36{,}99 + 15{,}00) - 0{,}0266\\,x = 51{,}99 - 0{,}0266\\,x\\).\n\nInterpretamos los coeficientes:\n\nPor cada 100 kg/m³ más de cemento, la deformación media estimada disminuye 2,7 mm, con cualquiera de los dos aditivos.\nPara una misma cantidad de cemento, la deformación media estimada con el aditivo B es 15,0 mm mayor que con el A.\nLa ordenada correspondería a un hormigón sin cemento, así que no tiene interpretación práctica.\n\n\nLas pruebas en el modelo aditivo\nSon las de la regresión múltiple:\n\n\n\n\n\n\n\nPregunta\n\\(H_0)\\)\nPrueba\n\n\n\n¿Al menos una de las dos variables influye?\n\\(\\beta_1 = \\beta_2 = 0\\)\n\n\\(F\\) de regresión\n\n\n¿Influye el cemento, considerando el aditivo?\n\\(\\beta_1 = 0\\)\n\n\\(t\\) o F parcial\n\n\n¿Influye el aditivo, considerando el cemento?\n\\(\\beta_2 = 0\\)\n\n\\(t\\) o F parcial\n\n\n\n\nCon un nivel de significación del 5%, y a partir de la salida anterior:\n\n\n\\(F_{obs} = 76{,}75\\), con un p-valor menor que \\(0{,}0001\\): al menos una de las variables ayuda a explicar la deformación.\nEl cemento aporta cuando el aditivo está en el modelo (\\(t_{obs} = -5{,}89\\); p-valor \\(&lt; 0{,}0001\\)).\nEl aditivo aporta cuando el cemento está en el modelo (\\(t_{obs} = 11{,}04\\); p-valor \\(&lt; 0{,}0001\\)).\n\n\nLlama la atención que el cemento, que por sí solo no resultaba significativo, ahora sí lo sea. La pendiente casi no cambió: pasó de -0,0254 a -0,0266. Lo que cambió es la variabilidad sin explicar. Antes, la diferencia entre aditivos iba a parar al error; al incorporarla, el error estándar residual baja de 8,44 a 3,04 mm y el efecto del cemento se puede ver.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>18</span>  <span class='chapter-title'>Predictores cualitativos y cuantitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_4_cuali_cuanti.html#sec-no-paralelas",
+    "href": "capitulos/03_4_cuali_cuanti.html#sec-no-paralelas",
+    "title": "18  Predictores cualitativos y cuantitativos",
+    "section": "\n18.3 Rectas con distinta pendiente: la interacción",
+    "text": "18.3 Rectas con distinta pendiente: la interacción\nEl modelo aditivo supone que las rectas son paralelas. Para permitir que el efecto del cemento dependa del aditivo, agregamos el producto:\n\\[\ny_i = \\beta_0 + \\beta_1x_i + \\beta_2D_i + \\beta_3x_iD_i + \\varepsilon_i\n\\]\n\\[\nE(Y \\mid x, D) = \\begin{cases}\n\\beta_0 + \\beta_1x & \\text{con el aditivo A} \\\\\n(\\beta_0 + \\beta_2) + (\\beta_1 + \\beta_3)x & \\text{con el aditivo B}\n\\end{cases}\n\\]\n\nEn el modelo con interacción, cada grupo tiene su propia ordenada y su propia pendiente:\n\n\n\\(\\beta_0\\) y \\(\\beta_1\\) son la ordenada y la pendiente de la categoría de referencia;\n\n\\(\\beta_2\\) es la diferencia entre las ordenadas, es decir, entre las medias de los grupos cuando \\(x = 0\\);\n\n\\(\\beta_3\\) es la diferencia entre las pendientes.\n\n\n\n\ninteraccion &lt;- lm(deformacion ~ cemento * aditivo, data = hormigon)\ncoef(summary(interaccion))\n\n                    Estimate  Std. Error   t value     Pr(&gt;|t|)\n(Intercept)      32.77475985 4.633471865  7.073478 2.634698e-06\ncemento          -0.02097023 0.006074158 -3.452368 3.277148e-03\naditivoB         23.97059341 6.768973091  3.541245 2.716285e-03\ncemento:aditivoB -0.01194403 0.008841734 -1.350870 1.955330e-01\n\n\n\nCon el aditivo A, por cada 100 kg/m³ más de cemento la deformación media estimada disminuye 2,1 mm.\nCon el aditivo B, la disminución estimada es 1,2 mm mayor: \\(100 \\times (0{,}0210 + 0{,}0119) = 3{,}3\\) mm.\n\n\n\n\n\n\n\n\n\nFigura 18.2: Rectas estimadas con cada modelo.\n\n\n\n\n\nLas dos rectas del modelo con interacción son las mismas que obtendríamos haciendo una regresión simple para cada aditivo por separado. La ventaja de un solo modelo es que permite probar si las rectas difieren, y que usa todos los datos para estimar \\(\\sigma^2\\).",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>18</span>  <span class='chapter-title'>Predictores cualitativos y cuantitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_4_cuali_cuanti.html#qué-modelo-elegimos",
+    "href": "capitulos/03_4_cuali_cuanti.html#qué-modelo-elegimos",
+    "title": "18  Predictores cualitativos y cuantitativos",
+    "section": "\n18.4 ¿Qué modelo elegimos?",
+    "text": "18.4 ¿Qué modelo elegimos?\nTenemos tres modelos, del más simple al más complejo: una sola recta, rectas paralelas y rectas con distinta pendiente. Hay dos pruebas que ayudan a decidir. Las dos parten del modelo con interacción.\nTest de paralelismo\n¿El efecto del cemento es el mismo con los dos aditivos?\n\\[\nH_0)\\ \\beta_3 = 0 \\ \\text{ (rectas paralelas)} \\qquad\\qquad H_1)\\ \\beta_3 \\neq 0\n\\]\nEl modelo reducido es el aditivo. Como se prueba un solo coeficiente, también sirve la prueba \\(t\\) del término cemento:aditivoB.\n\nanova(aditivo, interaccion)\n\nAnalysis of Variance Table\n\nModel 1: deformacion ~ cemento + aditivo\nModel 2: deformacion ~ cemento * aditivo\n  Res.Df    RSS Df Sum of Sq      F Pr(&gt;F)\n1     17 157.06                           \n2     16 140.98  1    16.079 1.8248 0.1955\n\n\n\nEl p-valor es 0,196. Con un nivel de significación del 5%, no rechazamos \\(H_0\\): no hay evidencia de que el efecto del cemento sobre la deformación media dependa del tipo de aditivo.\n\nTest de coincidencia\n¿Alcanza con una sola recta para los dos aditivos? Para que las rectas coincidan tienen que ser iguales la ordenada y la pendiente:\n\\[\nH_0)\\ \\beta_2 = \\beta_3 = 0 \\ \\text{ (una sola recta)} \\qquad\\qquad H_1)\\ \\text{al menos uno es distinto de cero}\n\\]\nEl modelo reducido es la regresión simple, sin el aditivo.\n\nanova(una_recta, interaccion)\n\nAnalysis of Variance Table\n\nModel 1: deformacion ~ cemento\nModel 2: deformacion ~ cemento * aditivo\n  Res.Df     RSS Df Sum of Sq      F    Pr(&gt;F)    \n1     18 1282.08                                  \n2     16  140.98  2    1141.1 64.755 2.137e-08 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\n\n\nCon \\(F_{obs} = 64{,}75\\) y un p-valor menor que \\(0{,}0001\\), rechazamos \\(H_0\\). No se puede representar la relación con una sola recta: el tipo de aditivo influye en la deformación media, teniendo en cuenta el cemento.\n\nCómo combinarlas\nHay dos caminos.\n\nEmpezando por el paralelismo\n\nSi se rechaza, nos quedamos con el modelo con interacción y describimos cada recta por separado.\nSi no se rechaza, pasamos al modelo aditivo y ahí probamos el efecto de cada variable.\n\nEmpezando por la coincidencia\n\nSi no se rechaza, el factor no aporta: alcanza con una recta.\nSi se rechaza, el factor aporta de alguna manera. Probamos el paralelismo para saber si cambia solo la ordenada o también la pendiente.\n\n\nEn general llevan al mismo modelo, aunque no siempre: son secuencias de pruebas distintas. Conviene decidir el camino según la pregunta de investigación, antes de mirar los resultados.\n\nEn el ejemplo, por los dos caminos llegamos al modelo aditivo: el aditivo influye, pero no hay evidencia de que modifique el efecto del cemento. Ese modelo explica el 90% de la variabilidad de la deformación, y la conclusión es sencilla: para una misma cantidad de cemento, el aditivo B da una deformación media unos 15 mm mayor.\n\n\nUn error frecuente es mirar el p-valor de aditivoB en el modelo con interacción para decidir si el aditivo influye. Ese coeficiente es la diferencia entre las rectas cuando el cemento vale 0, una situación que no existe. El efecto del factor se evalúa con el test de coincidencia o en el modelo aditivo.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>18</span>  <span class='chapter-title'>Predictores cualitativos y cuantitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_4_cuali_cuanti.html#un-factor-con-más-de-dos-niveles",
+    "href": "capitulos/03_4_cuali_cuanti.html#un-factor-con-más-de-dos-niveles",
+    "title": "18  Predictores cualitativos y cuantitativos",
+    "section": "\n18.5 Un factor con más de dos niveles",
+    "text": "18.5 Un factor con más de dos niveles\nSi el factor tiene \\(a\\) niveles, hay \\(a\\) rectas y necesitamos \\(a - 1\\) indicadoras. Volvemos a los pingüinos para relacionar la masa con el largo de la aleta en cada especie:\n\npinguinos &lt;- read.csv(\"datos/pinguinos.csv\", stringsAsFactors = TRUE)\n\n\nggplot(pinguinos, aes(x = largo_aleta, y = masa, colour = especie)) +\n  geom_point(aes(shape = especie), alpha = 0.6) +\n  geom_smooth(method = \"lm\", formula = y ~ x, se = FALSE) +\n  scale_colour_manual(values = c(\"#2E8BC0\", \"#DD6E42\", \"#12355B\")) +\n  labs(x = \"Largo de la aleta (mm)\", y = \"Masa corporal (g)\",\n       colour = \"Especie\", shape = \"Especie\")\n\n\n\n\n\n\nFigura 18.3: Masa corporal según el largo de la aleta, por especie.\n\n\n\n\nCon \\(D_{i1}\\) para Chinstrap y \\(D_{i2}\\) para Gentoo, el modelo con interacción es:\n\\[\ny_i = \\beta_0 + \\beta_1x_i + \\beta_2D_{i1} + \\beta_3D_{i2} + \\beta_4x_iD_{i1} + \\beta_5x_iD_{i2} + \\varepsilon_i\n\\]\n\n\nEspecie\nOrdenada\nPendiente\n\n\n\nAdelie\n\\(\\beta_0\\)\n\\(\\beta_1\\)\n\n\nChinstrap\n\\(\\beta_0 + \\beta_2\\)\n\\(\\beta_1 + \\beta_4\\)\n\n\nGentoo\n\\(\\beta_0 + \\beta_3\\)\n\\(\\beta_1 + \\beta_5\\)\n\n\n\nDe la tabla salen las hipótesis:\n\n\nParalelismo (la misma pendiente): \\(H_0)\\ \\beta_4 = \\beta_5 = 0\\).\n\nCoincidencia (la misma recta): \\(H_0)\\ \\beta_2 = \\beta_3 = \\beta_4 = \\beta_5 = 0\\).\n\nAhora el paralelismo involucra dos coeficientes, así que la prueba \\(t\\) no alcanza y hay que comparar modelos:\n\nparalelas &lt;- lm(masa ~ largo_aleta + especie, data = pinguinos)\ndistintas &lt;- lm(masa ~ largo_aleta * especie, data = pinguinos)\n\nanova(paralelas, distintas)\n\nAnalysis of Variance Table\n\nModel 1: masa ~ largo_aleta + especie\nModel 2: masa ~ largo_aleta * especie\n  Res.Df      RSS Df Sum of Sq     F   Pr(&gt;F)   \n1    329 45843144                               \n2    327 44391669  2   1451475 5.346 0.005193 **\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\n\n\nEl p-valor es 0,0052. Con un nivel de significación del 5%, rechazamos el paralelismo: la relación entre el largo de la aleta y la masa depende de la especie. Por eso informamos una pendiente para cada una.\n\ncoef(distintas)\n\n                 (Intercept)                  largo_aleta \n                 -2508.08774                     32.68891 \n            especieChinstrap                especieGentoo \n                  -529.10803                  -4166.11653 \nlargo_aleta:especieChinstrap    largo_aleta:especieGentoo \n                     1.88448                     21.47651 \n\n\nPor cada milímetro más de aleta, la masa media estimada aumenta:\n\n32,7 g en los Adelie;\n\n\\(32{,}7 + 1{,}9 = 34{,}6\\) g en los Chinstrap;\n\n\\(32{,}7 + 21{,}5 = 54{,}2\\) g en los Gentoo.\n\n\n\nRealizá el test de coincidencia para los pingüinos. ¿Cuál es el modelo reducido? ¿Cuántos grados de libertad tiene el numerador? Si ya rechazaste el paralelismo, ¿hacía falta esta prueba?",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>18</span>  <span class='chapter-title'>Predictores cualitativos y cuantitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_4_cuali_cuanti.html#para-cerrar",
+    "href": "capitulos/03_4_cuali_cuanti.html#para-cerrar",
+    "title": "18  Predictores cualitativos y cuantitativos",
+    "section": "\n18.6 Para cerrar",
+    "text": "18.6 Para cerrar\nLos tres modelos, para una explicativa cuantitativa y un factor:\n\n\nModelo\nEn R\nRectas\n\n\n\nSin el factor\ny ~ x\nUna sola\n\n\nAditivo\ny ~ x + factor\nParalelas\n\n\nCon interacción\ny ~ x * factor\nUna pendiente por grupo\n\n\n\nCon esto terminamos de armar el modelo lineal: podemos usar explicativas cuantitativas, cualitativas y sus interacciones. Pero todas nuestras conclusiones dependen de supuestos que todavía no revisamos. De eso se ocupa la Unidad 4.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>18</span>  <span class='chapter-title'>Predictores cualitativos y cuantitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_practica.html",
+    "href": "capitulos/03_practica.html",
+    "title": "Práctica: Predictores cualitativos",
+    "section": "",
+    "text": "Ejercicio 1\nEn las subastas en línea, el estado del producto puede ser un factor relevante para determinar su precio final. Para analizar esa influencia, se estudian subastas del videojuego Mario Kart para Nintendo Wii realizadas en eBay. Los datos están en la base mariokart, del paquete openintro:",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>19</span>  <span class='chapter-title'>Práctica: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_practica.html#ejercicio-1",
+    "href": "capitulos/03_practica.html#ejercicio-1",
+    "title": "Práctica: Predictores cualitativos",
+    "section": "",
+    "text": "total_pr: precio total (precio final de la subasta más los costos de envío, en dólares).\ncond: estado del juego, new (nuevo) o used (usado).\n\n\nIndicar el tipo de variable y la escala de medición de las variables registradas.\nRealizar un análisis descriptivo de cada variable con medidas resumen y gráficos apropiados.\nExplorar gráficamente la relación entre el estado del juego y el precio total. Describir las principales diferencias entre juegos nuevos y usados.\nPostular un modelo de regresión lineal que permita explicar el precio en función del estado del juego. Escribir la ecuación estimada del modelo.\nInterpretar los coeficientes estimados en el contexto del problema.\n¿Existen diferencias en el precio promedio de la subasta entre juegos nuevos y usados? Realizar el test correspondiente.\nUtilizar el modelo ajustado para estimar el precio promedio de venta de un juego usado y de un juego nuevo.\nBuscar las subastas con los dos precios más altos y leer su descripción, en la columna title de la base. ¿Son comparables con las demás? Repetir los ítems d y f sin ellas. ¿Cambian las conclusiones?",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>19</span>  <span class='chapter-title'>Práctica: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_practica.html#ejercicio-2",
+    "href": "capitulos/03_practica.html#ejercicio-2",
+    "title": "Práctica: Predictores cualitativos",
+    "section": "Ejercicio 2",
+    "text": "Ejercicio 2\nEn la industria avícola, la alimentación es un factor clave para optimizar el crecimiento de los pollos. Se dispone de datos de un experimento en el que pollos recién nacidos fueron asignados aleatoriamente a distintos tipos de alimentación. Los datos están en la base chickwts, incluida en R. Para este análisis se consideran solo cuatro alimentos: casein, horsebean, linseed y soybean.\n\nweight: peso del pollo (en gramos).\nfeed: tipo de suplemento alimenticio.\n\n\nRealizar un análisis exploratorio del peso para cada tipo de alimento. ¿Se observan diferencias entre los grupos?\n¿Cuántas variables indicadoras son necesarias para incorporar el tipo de alimento en un modelo lineal?\nPlantear un modelo de regresión lineal para explicar el peso en función del tipo de alimento, con casein como categoría de referencia.\nEstimar el modelo e interpretar los coeficientes.\n¿Cuál es el peso promedio estimado para cada tipo de alimento?\nRealizar un test para evaluar si el peso promedio es distinto según el tipo de suplemento.\nEn caso de existir diferencias, realizar un test de comparaciones múltiples (Tukey) e indicar qué pares de alimentos presentan diferencias significativas.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>19</span>  <span class='chapter-title'>Práctica: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_practica.html#ejercicio-3",
+    "href": "capitulos/03_practica.html#ejercicio-3",
+    "title": "Práctica: Predictores cualitativos",
+    "section": "Ejercicio 3",
+    "text": "Ejercicio 3\nEn el mercado crediticio, la tasa de interés de un préstamo se determina en función del riesgo de incumplimiento del solicitante. Para analizar algunos de los factores asociados a ese riesgo se usa la base loans_full_schema, del paquete openintro:\n\ninterest_rate: tasa de interés anual aplicada al préstamo (en %).\npublic_record_bankrupt: cantidad de bancarrotas previas registradas. A partir de ella, crear la variable bankruptcy, que indique si el solicitante tuvo alguna bancarrota previa (sí o no).\nverified_income: verificación de los ingresos, con tres niveles: Not Verified, Source Verified y Verified.\n\n\nEspecificar las variables indicadoras necesarias para incorporar el historial de bancarrota y la verificación de los ingresos en un modelo lineal. Indicar las categorías de referencia.\nPlantear un modelo de regresión lineal que explique la tasa de interés en función de ambas variables, sin interacción.\n¿Cuántas combinaciones posibles existen entre bancarrota y verificación de ingresos? Escribir la expresión del valor esperado de la tasa de interés para cada una.\nEscribir la ecuación estimada del modelo.\nPostular un modelo que incluya la interacción entre bancarrota y verificación de ingresos. Escribir la ecuación estimada.\nRealizar un test para evaluar si existe interacción y concluir en términos del problema.\nSi se rechaza la hipótesis de no interacción, interpretar el modelo con interacción y explicar por qué no es adecuado analizar los efectos por separado. Si no se rechaza, responder:\n\n¿Existe efecto de la bancarrota sobre la tasa de interés? Plantear e interpretar el test correspondiente.\n¿La tasa de interés promedio difiere según el tipo de verificación de ingresos?",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>19</span>  <span class='chapter-title'>Práctica: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_practica.html#ejercicio-4",
+    "href": "capitulos/03_practica.html#ejercicio-4",
+    "title": "Práctica: Predictores cualitativos",
+    "section": "Ejercicio 4",
+    "text": "Ejercicio 4\nUna empresa inmobiliaria desea analizar los factores asociados al precio de venta de las viviendas del barrio Duke Forest, en la ciudad de Durham (Carolina del Norte, Estados Unidos), para mejorar sus criterios de tasación. Se dispone de una muestra de 98 viviendas vendidas en noviembre de 2020, en la base duke_forest del paquete openintro:\n\nprice: precio de venta (en dólares).\narea: superficie de la vivienda (en pies cuadrados).\ncooling: sistema de refrigeración, central u other (otro).\n\n\nAnalizar exploratoriamente la relación entre el precio y la superficie, considerando además el sistema de refrigeración.\nPostular un modelo de regresión lineal que involucre todas las variables explicativas, sin interacción, con otro como categoría de referencia para la refrigeración. Escribir la ecuación correspondiente a cada tipo de refrigeración.\nAjustar el modelo e interpretar los coeficientes estimados.\nPlantear y realizar los tests de hipótesis adecuados para responder:\n\n¿Existe evidencia de que la superficie y/o el sistema de refrigeración se asocian con el precio medio de las viviendas?\n¿El sistema de refrigeración influye en el precio medio una vez considerada la superficie?\n¿La superficie tiene efecto sobre el precio medio cuando se considera el sistema de refrigeración?\n\nPostular y ajustar un modelo con interacción. Interpretar los coeficientes en términos del problema.\nProbar si es posible representar con una sola ecuación la relación entre la superficie y el precio.\n¿La relación entre la superficie y el precio es distinta para los dos tipos de refrigeración?",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>19</span>  <span class='chapter-title'>Práctica: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_practica.html#ejercicio-5",
+    "href": "capitulos/03_practica.html#ejercicio-5",
+    "title": "Práctica: Predictores cualitativos",
+    "section": "Ejercicio 5",
+    "text": "Ejercicio 5\nLa empresa RetailMarket continúa analizando las ventas de sillas infantiles para automóviles en sus distintos locales. En estudios previos se evaluó la influencia del precio y de otras variables de mercado. Sin embargo, la gerencia considera que la ubicación del producto en la góndola también podría afectar la demanda. Se utiliza la base Carseats, del paquete ISLR, con datos de 400 locales:\n\nSales: ventas de sillas para automóvil (en miles de unidades).\nShelveLoc: calidad de la ubicación del producto en la tienda: mala (Bad), media (Medium) o buena (Good).\nPrice: precio de venta (en dólares).\n\n\nExplorar gráficamente la relación entre las variables.\nPostular y ajustar un modelo de regresión lineal, sin interacción, que permita explicar las ventas en función de la ubicación y el precio. Utilizar la categoría buena como referencia para la ubicación.\nEscribir las ecuaciones de regresión estimadas para cada categoría de ubicación e interpretar los coeficientes obtenidos.\n¿Existe evidencia de que al menos una de las variables explicativas influye sobre las ventas?\n¿El precio resulta significativo para explicar las ventas una vez controlado el efecto de la ubicación?\n¿La ubicación aporta información significativa para explicar las ventas una vez incorporado el precio?\nEvaluar la bondad de ajuste del modelo.\nPostular y ajustar un modelo que incluya la interacción entre el precio y la ubicación. Interpretar los coeficientes estimados.\nEvaluar si las rectas de regresión correspondientes a las distintas ubicaciones pueden considerarse paralelas. Indicar el test realizado y concluir sobre la necesidad de incorporar la interacción.\nPartiendo del modelo con interacción, evaluar la coincidencia de las rectas. Indicar explícitamente el modelo completo y el modelo reducido. ¿En qué se diferencia de la prueba del ítem f?\nCon base en los resultados obtenidos, discutir si mejorar la ubicación del producto podría ser una estrategia efectiva para aumentar las ventas.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>19</span>  <span class='chapter-title'>Práctica: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_autoevaluacion.html",
+    "href": "capitulos/03_autoevaluacion.html",
+    "title": "Autoevaluación: Predictores cualitativos",
+    "section": "",
+    "text": "Pregunta 1\nSe quiere explicar el gasto mensual de los clientes de un comercio según su medio de pago: efectivo, débito, crédito o billetera virtual. Completar:",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>20</span>  <span class='chapter-title'>Autoevaluación: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_autoevaluacion.html#pregunta-1",
+    "href": "capitulos/03_autoevaluacion.html#pregunta-1",
+    "title": "Autoevaluación: Predictores cualitativos",
+    "section": "",
+    "text": "Hacen falta  variables indicadoras.\nSi se comparan todos los pares de medias, hay  comparaciones.\n\n\n\nExplicación\n\nCon \\(a = 4\\) niveles se necesitan \\(a - 1 = 3\\) indicadoras, y hay \\(4 \\cdot 3/2 = 6\\) pares.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>20</span>  <span class='chapter-title'>Autoevaluación: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_autoevaluacion.html#pregunta-2",
+    "href": "capitulos/03_autoevaluacion.html#pregunta-2",
+    "title": "Autoevaluación: Predictores cualitativos",
+    "section": "Pregunta 2",
+    "text": "Pregunta 2\nCon datos de 60 plantas repartidas entre tres fertilizantes (A, B y C) se estimó el siguiente modelo para la altura, en cm:\n\\[\n\\hat{y} = 30 + 5D_B - 2D_C\n\\]\ndonde \\(D_B\\) y \\(D_C\\) indican los fertilizantes B y C. Completar:\n\nLa categoría de referencia es el fertilizante \nA\nB\nC.\nLa altura media estimada con el fertilizante B es de  cm.\nLa altura media estimada con el fertilizante C es de  cm.\nLa diferencia estimada entre las medias de B y C es de  cm.\n\n\n\nExplicación\n\nEl fertilizante A no tiene indicadora: es la referencia, y su media estimada es 30. Las otras son \\(30 + 5 = 35\\) y \\(30 - 2 = 28\\). La diferencia entre B y C es \\(5 - (-2) = 7\\).",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>20</span>  <span class='chapter-title'>Autoevaluación: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_autoevaluacion.html#pregunta-3",
+    "href": "capitulos/03_autoevaluacion.html#pregunta-3",
+    "title": "Autoevaluación: Predictores cualitativos",
+    "section": "Pregunta 3",
+    "text": "Pregunta 3\nEn el modelo de la pregunta anterior, para probar si el fertilizante tiene efecto sobre la altura media se usa una estadística \\(F\\) con  y  grados de libertad.\n\n\nExplicación\n\nLa hipótesis nula es que los dos coeficientes de las indicadoras son cero. Los grados de libertad son \\(a - 1 = 2\\) y \\(n - a = 60 - 3 = 57\\).",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>20</span>  <span class='chapter-title'>Autoevaluación: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_autoevaluacion.html#pregunta-4",
+    "href": "capitulos/03_autoevaluacion.html#pregunta-4",
+    "title": "Autoevaluación: Predictores cualitativos",
+    "section": "Pregunta 4",
+    "text": "Pregunta 4\nSi en lugar de A se toma C como referencia, ¿qué cambia?\n\nLos valores ajustados y el coeficiente de determinación.La estadística F del test de regresión.Los coeficientes estimados y su interpretación.Nada: la salida es idéntica.\n\n\n\nExplicación\n\nLa codificación cambia los coeficientes, porque pasan a medir diferencias con otra categoría. El modelo ajustado es el mismo: iguales valores ajustados, residuos, \\(R^2\\) y \\(F\\).",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>20</span>  <span class='chapter-title'>Autoevaluación: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_autoevaluacion.html#pregunta-5",
+    "href": "capitulos/03_autoevaluacion.html#pregunta-5",
+    "title": "Autoevaluación: Predictores cualitativos",
+    "section": "Pregunta 5",
+    "text": "Pregunta 5\nEl p-valor de una de las indicadoras de un factor con cuatro niveles es 0,60. Entonces, conviene sacar esa indicadora del modelo.\n\nVerdadero\nFalso\n\n\nExplicación\n\nEse p-valor solo compara un nivel con la referencia. El factor se evalúa completo, con un test \\(F\\), y entra o sale con todas sus indicadoras.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>20</span>  <span class='chapter-title'>Autoevaluación: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_autoevaluacion.html#pregunta-6",
+    "href": "capitulos/03_autoevaluacion.html#pregunta-6",
+    "title": "Autoevaluación: Predictores cualitativos",
+    "section": "Pregunta 6",
+    "text": "Pregunta 6\n¿Por qué se usa el test de Tukey en lugar de hacer un test \\(t\\) para cada par de medias?\n\nPorque el test t no sirve para comparar dos medias.Porque controla la probabilidad de cometer algún error de tipo I en el conjunto de las comparaciones.Porque siempre encuentra más diferencias significativas.Porque no necesita que los errores tengan variancia constante.\n\n\n\nExplicación\n\nAl hacer muchas pruebas crece la probabilidad de encontrar alguna diferencia por azar. Tukey exige una diferencia mayor para rechazar, así que encuentra igual cantidad de diferencias o menos que los tests \\(t\\) individuales.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>20</span>  <span class='chapter-title'>Autoevaluación: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_autoevaluacion.html#pregunta-7",
+    "href": "capitulos/03_autoevaluacion.html#pregunta-7",
+    "title": "Autoevaluación: Predictores cualitativos",
+    "section": "Pregunta 7",
+    "text": "Pregunta 7\nEn un modelo con dos factores e interacción se rechaza la hipótesis de no interacción. ¿Cómo se sigue?\n\nSe sacan los dos factores y se deja solo la interacción.Se prueba el efecto de cada factor en el modelo aditivo.Se describe el efecto de cada factor para cada nivel del otro.Se concluye que ninguno de los factores influye.\n\n\n\nExplicación\n\nSi hay interacción, no existe un único efecto de cada factor: depende del nivel del otro. Los efectos principales quedan en el modelo por el principio de jerarquía.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>20</span>  <span class='chapter-title'>Autoevaluación: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_autoevaluacion.html#pregunta-8",
+    "href": "capitulos/03_autoevaluacion.html#pregunta-8",
+    "title": "Autoevaluación: Predictores cualitativos",
+    "section": "Pregunta 8",
+    "text": "Pregunta 8\nEl consumo mensual de energía de un hogar (en kWh) se modela según la cantidad de electrodomésticos, \\(x\\), y el tipo de vivienda, con \\(D = 1\\) para las casas y \\(D = 0\\) para los departamentos:\n\\[\n\\hat{y} = 50 + 20x + 30D + 5xD\n\\]\nCompletar:\n\nEn los departamentos, por cada electrodoméstico más el consumo medio estimado aumenta en  kWh.\nEn las casas, aumenta en  kWh.\nPara hogares con 4 electrodomésticos, el consumo medio estimado de las casas supera al de los departamentos en  kWh.\nLas rectas estimadas \nson paralelas\nno son paralelas.\n\n\n\nExplicación\n\nLa pendiente de las casas es \\(20 + 5 = 25\\). La diferencia entre los dos tipos de vivienda depende de \\(x\\): es \\(30 + 5x\\), que con \\(x = 4\\) vale 50.",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>20</span>  <span class='chapter-title'>Autoevaluación: Predictores cualitativos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/03_autoevaluacion.html#pregunta-9",
+    "href": "capitulos/03_autoevaluacion.html#pregunta-9",
+    "title": "Autoevaluación: Predictores cualitativos",
+    "section": "Pregunta 9",
+    "text": "Pregunta 9\nEn el modelo \\(y_i = \\beta_0 + \\beta_1x_i + \\beta_2D_i + \\beta_3x_iD_i + \\varepsilon_i\\), completar qué afirma cada hipótesis nula:\n\nParalelismo: las rectas tienen \nla misma ordenada\nla misma pendiente\nla misma ordenada y la misma pendiente.\nCoincidencia: las rectas tienen \nla misma ordenada\nla misma pendiente\nla misma ordenada y la misma pendiente.\n\n\n\nExplicación\n\nLas rectas son paralelas si las pendientes son iguales, es decir, si \\(\\beta_3 = 0\\). Para que coincidan también tienen que ser iguales las ordenadas: \\(\\beta_2 = \\beta_3 = 0\\).",
+    "crumbs": [
+      "Unidad 3. Predictores cualitativos en los modelos lineales",
+      "<span class='chapter-number'>20</span>  <span class='chapter-title'>Autoevaluación: Predictores cualitativos</span>"
     ]
   },
   {
