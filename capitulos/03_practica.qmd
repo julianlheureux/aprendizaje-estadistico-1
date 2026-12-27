@@ -1,0 +1,101 @@
+---
+number-sections: false
+---
+
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Práctica: Predictores cualitativos
+
+::: {.info data-latex=""}
+Las bases de datos están en los paquetes `openintro` e `ISLR`. Si no los tenés, instalalos con `install.packages()`. La del Ejercicio 2 ya viene con R.
+:::
+
+## Ejercicio 1
+
+En las subastas en línea, el estado del producto puede ser un factor relevante para determinar su precio final. Para analizar esa influencia, se estudian subastas del videojuego *Mario Kart* para *Nintendo Wii* realizadas en *eBay*. Los datos están en la base `mariokart`, del paquete `openintro`:
+
+- `total_pr`: precio total (precio final de la subasta más los costos de envío, en dólares).
+- `cond`: estado del juego, *new* (nuevo) o *used* (usado).
+
+a. Indicar el tipo de variable y la escala de medición de las variables registradas.
+b. Realizar un análisis descriptivo de cada variable con medidas resumen y gráficos apropiados.
+c. Explorar gráficamente la relación entre el estado del juego y el precio total. Describir las principales diferencias entre juegos nuevos y usados.
+d. Postular un modelo de regresión lineal que permita explicar el precio en función del estado del juego. Escribir la ecuación estimada del modelo.
+e. Interpretar los coeficientes estimados en el contexto del problema.
+f. ¿Existen diferencias en el precio promedio de la subasta entre juegos nuevos y usados? Realizar el test correspondiente.
+g. Utilizar el modelo ajustado para estimar el precio promedio de venta de un juego usado y de un juego nuevo.
+h. Buscar las subastas con los dos precios más altos y leer su descripción, en la columna `title` de la base. ¿Son comparables con las demás? Repetir los ítems d y f sin ellas. ¿Cambian las conclusiones?
+
+## Ejercicio 2
+
+En la industria avícola, la alimentación es un factor clave para optimizar el crecimiento de los pollos. Se dispone de datos de un experimento en el que pollos recién nacidos fueron asignados aleatoriamente a distintos tipos de alimentación. Los datos están en la base `chickwts`, incluida en R. Para este análisis se consideran solo cuatro alimentos: *casein*, *horsebean*, *linseed* y *soybean*.
+
+- `weight`: peso del pollo (en gramos).
+- `feed`: tipo de suplemento alimenticio.
+
+a. Realizar un análisis exploratorio del peso para cada tipo de alimento. ¿Se observan diferencias entre los grupos?
+b. ¿Cuántas variables indicadoras son necesarias para incorporar el tipo de alimento en un modelo lineal?
+c. Plantear un modelo de regresión lineal para explicar el peso en función del tipo de alimento, con *casein* como categoría de referencia.
+d. Estimar el modelo e interpretar los coeficientes.
+e. ¿Cuál es el peso promedio estimado para cada tipo de alimento?
+f. Realizar un test para evaluar si el peso promedio es distinto según el tipo de suplemento.
+g. En caso de existir diferencias, realizar un test de comparaciones múltiples (Tukey) e indicar qué pares de alimentos presentan diferencias significativas.
+
+## Ejercicio 3
+
+En el mercado crediticio, la tasa de interés de un préstamo se determina en función del riesgo de incumplimiento del solicitante. Para analizar algunos de los factores asociados a ese riesgo se usa la base `loans_full_schema`, del paquete `openintro`:
+
+- `interest_rate`: tasa de interés anual aplicada al préstamo (en %).
+- `public_record_bankrupt`: cantidad de bancarrotas previas registradas. A partir de ella, crear la variable `bankruptcy`, que indique si el solicitante tuvo **alguna** bancarrota previa (sí o no).
+- `verified_income`: verificación de los ingresos, con tres niveles: *Not Verified*, *Source Verified* y *Verified*.
+
+a. Especificar las variables indicadoras necesarias para incorporar el historial de bancarrota y la verificación de los ingresos en un modelo lineal. Indicar las categorías de referencia.
+b. Plantear un modelo de regresión lineal que explique la tasa de interés en función de ambas variables, sin interacción.
+c. ¿Cuántas combinaciones posibles existen entre bancarrota y verificación de ingresos? Escribir la expresión del valor esperado de la tasa de interés para cada una.
+d. Escribir la ecuación estimada del modelo.
+e. Postular un modelo que incluya la interacción entre bancarrota y verificación de ingresos. Escribir la ecuación estimada.
+f. Realizar un test para evaluar si existe interacción y concluir en términos del problema.
+g. Si se rechaza la hipótesis de no interacción, interpretar el modelo con interacción y explicar por qué no es adecuado analizar los efectos por separado. Si no se rechaza, responder:
+    i. ¿Existe efecto de la bancarrota sobre la tasa de interés? Plantear e interpretar el test correspondiente.
+    ii. ¿La tasa de interés promedio difiere según el tipo de verificación de ingresos?
+
+## Ejercicio 4
+
+Una empresa inmobiliaria desea analizar los factores asociados al precio de venta de las viviendas del barrio Duke Forest, en la ciudad de Durham (Carolina del Norte, Estados Unidos), para mejorar sus criterios de tasación. Se dispone de una muestra de 98 viviendas vendidas en noviembre de 2020, en la base `duke_forest` del paquete `openintro`:
+
+- `price`: precio de venta (en dólares).
+- `area`: superficie de la vivienda (en pies cuadrados).
+- `cooling`: sistema de refrigeración, *central* u *other* (otro).
+
+a. Analizar exploratoriamente la relación entre el precio y la superficie, considerando además el sistema de refrigeración.
+b. Postular un modelo de regresión lineal que involucre todas las variables explicativas, sin interacción, con *otro* como categoría de referencia para la refrigeración. Escribir la ecuación correspondiente a cada tipo de refrigeración.
+c. Ajustar el modelo e interpretar los coeficientes estimados.
+d. Plantear y realizar los tests de hipótesis adecuados para responder:
+    i. ¿Existe evidencia de que la superficie y/o el sistema de refrigeración se asocian con el precio medio de las viviendas?
+    ii. ¿El sistema de refrigeración influye en el precio medio una vez considerada la superficie?
+    iii. ¿La superficie tiene efecto sobre el precio medio cuando se considera el sistema de refrigeración?
+e. Postular y ajustar un modelo con interacción. Interpretar los coeficientes en términos del problema.
+f. Probar si es posible representar con una sola ecuación la relación entre la superficie y el precio.
+g. ¿La relación entre la superficie y el precio es distinta para los dos tipos de refrigeración?
+
+## Ejercicio 5
+
+La empresa **RetailMarket** continúa analizando las ventas de sillas infantiles para automóviles en sus distintos locales. En estudios previos se evaluó la influencia del precio y de otras variables de mercado. Sin embargo, la gerencia considera que la ubicación del producto en la góndola también podría afectar la demanda. Se utiliza la base `Carseats`, del paquete `ISLR`, con datos de 400 locales:
+
+- `Sales`: ventas de sillas para automóvil (en miles de unidades).
+- `ShelveLoc`: calidad de la ubicación del producto en la tienda: mala (*Bad*), media (*Medium*) o buena (*Good*).
+- `Price`: precio de venta (en dólares).
+
+a. Explorar gráficamente la relación entre las variables.
+b. Postular y ajustar un modelo de regresión lineal, sin interacción, que permita explicar las ventas en función de la ubicación y el precio. Utilizar la categoría *buena* como referencia para la ubicación.
+c. Escribir las ecuaciones de regresión estimadas para cada categoría de ubicación e interpretar los coeficientes obtenidos.
+d. ¿Existe evidencia de que al menos una de las variables explicativas influye sobre las ventas?
+e. ¿El precio resulta significativo para explicar las ventas una vez controlado el efecto de la ubicación?
+f. ¿La ubicación aporta información significativa para explicar las ventas una vez incorporado el precio?
+g. Evaluar la bondad de ajuste del modelo.
+h. Postular y ajustar un modelo que incluya la interacción entre el precio y la ubicación. Interpretar los coeficientes estimados.
+i. Evaluar si las rectas de regresión correspondientes a las distintas ubicaciones pueden considerarse paralelas. Indicar el test realizado y concluir sobre la necesidad de incorporar la interacción.
+j. Partiendo del modelo con interacción, evaluar la coincidencia de las rectas. Indicar explícitamente el modelo completo y el modelo reducido. ¿En qué se diferencia de la prueba del ítem f?
+k. Con base en los resultados obtenidos, discutir si mejorar la ubicación del producto podría ser una estrategia efectiva para aumentar las ventas.

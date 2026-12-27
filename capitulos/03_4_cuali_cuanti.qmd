@@ -2,13 +2,330 @@
 \thispagestyle{primerapagina}
 ```
 
-# Predictores cualitativos y cuantitativos
+```{r}
+#| include: false
+source("R/estilo.R")
+```
 
-::: {.en-construccion data-latex=""}
-Capítulo en construcción.
+# Predictores cualitativos y cuantitativos {#sec-cuali-cuanti}
+
+::: {.presentacion-capitulo data-latex=""}
+Cuando el modelo combina una explicativa cuantitativa y un factor, obtenemos una recta para cada grupo. En este capítulo vemos cómo decidir si esas rectas son la misma, si son paralelas o si cada una tiene su propia pendiente.
 :::
 
-Temas previstos:
+## Un ejemplo de control de calidad
 
-- Rectas paralelas y rectas con distinta pendiente.
-- Interacción entre un factor y una variable cuantitativa.
+En un estudio se quiere saber cómo influye la cantidad de cemento en la deformación del hormigón, y si esa relación es distinta según el tipo de aditivo que se use, A o B. Hay 20 muestras:
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+hormigon <- read.csv("datos/hormigon.csv", stringsAsFactors = TRUE)
+head(hormigon, 3)
+```
+
+El cemento está en kg/m³ y la deformación, en mm. Si ignoramos el aditivo, ajustamos una regresión simple:
+
+```{r}
+una_recta <- lm(deformacion ~ cemento, data = hormigon)
+coef(summary(una_recta))
+```
+
+```{r}
+#| include: false
+u <- lm(deformacion ~ cemento, hormigon); ad <- lm(deformacion ~ cemento + aditivo, hormigon)
+it <- lm(deformacion ~ cemento * aditivo, hormigon)
+su <- summary(u); sa <- summary(ad); si <- summary(it)
+b <- unname(coef(ad)); g <- unname(coef(it))
+pa <- anova(ad, it); co <- anova(u, it); pad <- anova(u, ad)
+stopifnot(nrow(hormigon) == 20, coef(su)[2, 4] > .05, pa[["Pr(>F)"]][2] > .05, co[["Pr(>F)"]][2] < 1e-4,
+          all(coef(sa)[2:3, 4] < 1e-4), b[2] < 0, b[3] > 0, g[4] < 0,
+          all.equal(pad$F[2], coef(sa)[3, 3]^2), all.equal(pa$F[2], coef(si)[4, 3]^2))
+```
+
+El p-valor de la pendiente es `r num(coef(su)[2, 4], 3)`: al 5%, no alcanza para concluir que el cemento influya. Sin embargo, al distinguir los aditivos aparece otra historia:
+
+```{r}
+#| label: fig-hormigon
+#| fig-cap: "Deformación del hormigón según la cantidad de cemento y el tipo de aditivo. La línea gris ignora el aditivo."
+#| fig-width: 6.5
+#| fig-height: 3.8
+ggplot(hormigon, aes(x = cemento, y = deformacion)) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE,
+              colour = "grey65", linetype = 2) +
+  geom_point(aes(colour = aditivo, shape = aditivo), size = 2.5) +
+  scale_colour_manual(values = c("#2E8BC0", "#DD6E42")) +
+  labs(x = "Cemento (kg/m³)", y = "Deformación (mm)",
+       colour = "Aditivo", shape = "Aditivo")
+```
+
+Los puntos forman dos franjas. En las dos, a más cemento, menos deformación, pero con el aditivo B la deformación es mucho mayor. La recta única pasa por el medio, lejos de casi todos los puntos.
+
+## Rectas paralelas: el modelo aditivo {#sec-paralelas}
+
+Llamamos $x_i$ a la cantidad de cemento y definimos la indicadora $D_i$, que vale 1 si la muestra usa el aditivo B y 0 si usa el A. El modelo sin interacción es:
+
+$$
+y_i = \beta_0 + \beta_1x_i + \beta_2D_i + \varepsilon_i, \qquad \varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)
+$$
+
+Reemplazamos $D$ por sus dos valores:
+
+$$
+E(Y \mid x, D) = \begin{cases}
+\beta_0 + \beta_1x & \text{con el aditivo A} \\
+(\beta_0 + \beta_2) + \beta_1x & \text{con el aditivo B}
+\end{cases}
+$$
+
+Son dos rectas con **distinta ordenada y la misma pendiente**, es decir, paralelas.
+
+::: {.concepto data-latex=""}
+En el modelo aditivo con una explicativa cuantitativa $x$ y un factor de dos niveles:
+
+- $\beta_0$ es la ordenada al origen de la categoría de referencia;
+- $\beta_1$ es el cambio en la respuesta media cuando $x$ aumenta una unidad, **igual en los dos grupos**;
+- $\beta_2$ es la distancia vertical entre las rectas: la diferencia de medias entre los grupos **para un mismo valor de** $x$.
+:::
+
+::: {.ejemplo data-latex=""}
+```{r}
+aditivo <- lm(deformacion ~ cemento + aditivo, data = hormigon)
+summary(aditivo)
+```
+
+Las rectas estimadas son:
+
+- con el aditivo A, $\hat{y} = `r numm(b[1])` - `r numm(-b[2], 4)`\,x$;
+- con el aditivo B, $\hat{y} = (`r numm(b[1])` + `r numm(b[3])`) - `r numm(-b[2], 4)`\,x = `r numm(b[1] + b[3])` - `r numm(-b[2], 4)`\,x$.
+
+Interpretamos los coeficientes:
+
+- Por cada 100 kg/m³ más de cemento, la deformación media estimada disminuye `r num(-100 * b[2], 1)` mm, con cualquiera de los dos aditivos.
+- Para una misma cantidad de cemento, la deformación media estimada con el aditivo B es `r num(b[3], 1)` mm mayor que con el A.
+- La ordenada correspondería a un hormigón sin cemento, así que no tiene interpretación práctica.
+:::
+
+### Las pruebas en el modelo aditivo {.unnumbered}
+
+Son las de la regresión múltiple:
+
+| Pregunta | $H_0)$ | Prueba |
+|:--|:--|:--|
+| ¿Al menos una de las dos variables influye? | $\beta_1 = \beta_2 = 0$ | $F$ de regresión |
+| ¿Influye el cemento, considerando el aditivo? | $\beta_1 = 0$ | $t$ o F parcial |
+| ¿Influye el aditivo, considerando el cemento? | $\beta_2 = 0$ | $t$ o F parcial |
+
+::: {.ejemplo data-latex=""}
+Con un nivel de significación del 5%, y a partir de la salida anterior:
+
+- $F_{obs} = `r numm(sa$fstatistic[1])`$, con un p-valor menor que $0{,}0001$: al menos una de las variables ayuda a explicar la deformación.
+- El cemento aporta cuando el aditivo está en el modelo ($t_{obs} = `r numm(coef(sa)[2, 3])`$; p-valor $< 0{,}0001$).
+- El aditivo aporta cuando el cemento está en el modelo ($t_{obs} = `r numm(coef(sa)[3, 3])`$; p-valor $< 0{,}0001$).
+:::
+
+Llama la atención que el cemento, que por sí solo no resultaba significativo, ahora sí lo sea. La pendiente casi no cambió: pasó de `r num(coef(su)[2, 1], 4)` a `r num(b[2], 4)`. Lo que cambió es la variabilidad **sin explicar**. Antes, la diferencia entre aditivos iba a parar al error; al incorporarla, el error estándar residual baja de `r num(su$sigma)` a `r num(sa$sigma)` mm y el efecto del cemento se puede ver.
+
+## Rectas con distinta pendiente: la interacción {#sec-no-paralelas}
+
+El modelo aditivo **supone** que las rectas son paralelas. Para permitir que el efecto del cemento dependa del aditivo, agregamos el producto:
+
+$$
+y_i = \beta_0 + \beta_1x_i + \beta_2D_i + \beta_3x_iD_i + \varepsilon_i
+$$
+
+$$
+E(Y \mid x, D) = \begin{cases}
+\beta_0 + \beta_1x & \text{con el aditivo A} \\
+(\beta_0 + \beta_2) + (\beta_1 + \beta_3)x & \text{con el aditivo B}
+\end{cases}
+$$
+
+::: {.concepto data-latex=""}
+En el modelo con interacción, cada grupo tiene su propia ordenada y su propia pendiente:
+
+- $\beta_0$ y $\beta_1$ son la ordenada y la pendiente de la categoría de **referencia**;
+- $\beta_2$ es la diferencia entre las **ordenadas**, es decir, entre las medias de los grupos cuando $x = 0$;
+- $\beta_3$ es la diferencia entre las **pendientes**.
+:::
+
+::: {.ejemplo data-latex=""}
+```{r}
+interaccion <- lm(deformacion ~ cemento * aditivo, data = hormigon)
+coef(summary(interaccion))
+```
+
+- Con el aditivo **A**, por cada 100 kg/m³ más de cemento la deformación media estimada disminuye `r num(-100 * g[2], 1)` mm.
+- Con el aditivo **B**, la disminución estimada es `r num(-100 * g[4], 1)` mm mayor: $100 \times (`r numm(-g[2], 4)` + `r numm(-g[4], 4)`) = `r numm(-100 * (g[2] + g[4]), 1)`$ mm.
+:::
+
+```{r}
+#| echo: false
+#| label: fig-dos-modelos
+#| fig-cap: "Rectas estimadas con cada modelo."
+#| fig-width: 9
+#| fig-height: 3.8
+niv <- c("Modelo aditivo", "Modelo con interacción")
+h2 <- rbind(cbind(hormigon, y = fitted(ad), modelo = niv[1]), cbind(hormigon, y = fitted(it), modelo = niv[2]))
+ggplot(h2, aes(cemento, colour = aditivo)) +
+  geom_point(aes(y = deformacion, shape = aditivo), size = 2) +
+  geom_line(aes(y = y), linewidth = 1.1) +
+  facet_wrap(~modelo) +
+  scale_colour_manual(values = c(celeste, naranja)) +
+  labs(x = "Cemento (kg/m³)", y = "Deformación (mm)", colour = "Aditivo", shape = "Aditivo")
+```
+
+::: {.comentario data-latex=""}
+Las dos rectas del modelo con interacción son las mismas que obtendríamos haciendo una regresión simple para cada aditivo por separado. La ventaja de un solo modelo es que permite **probar** si las rectas difieren, y que usa todos los datos para estimar $\sigma^2$.
+:::
+
+## ¿Qué modelo elegimos?
+
+Tenemos tres modelos, del más simple al más complejo: una sola recta, rectas paralelas y rectas con distinta pendiente. Hay dos pruebas que ayudan a decidir. Las dos parten del modelo con interacción.
+
+### Test de paralelismo {.unnumbered}
+
+¿El efecto del cemento es el mismo con los dos aditivos?
+
+$$
+H_0)\ \beta_3 = 0 \ \text{ (rectas paralelas)} \qquad\qquad H_1)\ \beta_3 \neq 0
+$$
+
+El modelo reducido es el aditivo. Como se prueba un solo coeficiente, también sirve la prueba $t$ del término `cemento:aditivoB`.
+
+```{r}
+anova(aditivo, interaccion)
+```
+
+::: {.ejemplo data-latex=""}
+El p-valor es `r num(pa[["Pr(>F)"]][2], 3)`. Con un nivel de significación del 5%, no rechazamos $H_0$: no hay evidencia de que el efecto del cemento sobre la deformación media dependa del tipo de aditivo.
+:::
+
+### Test de coincidencia {.unnumbered}
+
+¿Alcanza con **una sola** recta para los dos aditivos? Para que las rectas coincidan tienen que ser iguales la ordenada **y** la pendiente:
+
+$$
+H_0)\ \beta_2 = \beta_3 = 0 \ \text{ (una sola recta)} \qquad\qquad H_1)\ \text{al menos uno es distinto de cero}
+$$
+
+El modelo reducido es la regresión simple, sin el aditivo.
+
+```{r}
+anova(una_recta, interaccion)
+```
+
+::: {.ejemplo data-latex=""}
+Con $F_{obs} = `r numm(co$F[2])`$ y un p-valor menor que $0{,}0001$, rechazamos $H_0$. No se puede representar la relación con una sola recta: el tipo de aditivo influye en la deformación media, teniendo en cuenta el cemento.
+:::
+
+### Cómo combinarlas {.unnumbered}
+
+Hay dos caminos.
+
+::: {.concepto data-latex=""}
+**Empezando por el paralelismo**
+
+1. Si **se rechaza**, nos quedamos con el modelo con interacción y describimos cada recta por separado.
+2. Si **no se rechaza**, pasamos al modelo aditivo y ahí probamos el efecto de cada variable.
+
+**Empezando por la coincidencia**
+
+1. Si **no se rechaza**, el factor no aporta: alcanza con una recta.
+2. Si **se rechaza**, el factor aporta de alguna manera. Probamos el paralelismo para saber si cambia solo la ordenada o también la pendiente.
+:::
+
+En general llevan al mismo modelo, aunque no siempre: son secuencias de pruebas distintas. Conviene decidir el camino según la pregunta de investigación, **antes** de mirar los resultados.
+
+::: {.ejemplo data-latex=""}
+En el ejemplo, por los dos caminos llegamos al **modelo aditivo**: el aditivo influye, pero no hay evidencia de que modifique el efecto del cemento. Ese modelo explica el `r num(100 * sa$r.squared, 0)`% de la variabilidad de la deformación, y la conclusión es sencilla: para una misma cantidad de cemento, el aditivo B da una deformación media unos `r num(b[3], 0)` mm mayor.
+:::
+
+::: {.info data-latex=""}
+Un error frecuente es mirar el p-valor de `aditivoB` en el modelo **con interacción** para decidir si el aditivo influye. Ese coeficiente es la diferencia entre las rectas cuando el cemento vale 0, una situación que no existe. El efecto del factor se evalúa con el test de coincidencia o en el modelo aditivo.
+:::
+
+## Un factor con más de dos niveles
+
+Si el factor tiene $a$ niveles, hay $a$ rectas y necesitamos $a - 1$ indicadoras. Volvemos a los pingüinos para relacionar la masa con el largo de la aleta en cada especie:
+
+```{r}
+pinguinos <- read.csv("datos/pinguinos.csv", stringsAsFactors = TRUE)
+```
+
+```{r}
+#| label: fig-aleta
+#| fig-cap: "Masa corporal según el largo de la aleta, por especie."
+#| fig-width: 6.5
+#| fig-height: 3.9
+ggplot(pinguinos, aes(x = largo_aleta, y = masa, colour = especie)) +
+  geom_point(aes(shape = especie), alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  scale_colour_manual(values = c("#2E8BC0", "#DD6E42", "#12355B")) +
+  labs(x = "Largo de la aleta (mm)", y = "Masa corporal (g)",
+       colour = "Especie", shape = "Especie")
+```
+
+Con $D_{i1}$ para Chinstrap y $D_{i2}$ para Gentoo, el modelo con interacción es:
+
+$$
+y_i = \beta_0 + \beta_1x_i + \beta_2D_{i1} + \beta_3D_{i2} + \beta_4x_iD_{i1} + \beta_5x_iD_{i2} + \varepsilon_i
+$$
+
+| Especie | Ordenada | Pendiente |
+|:--|:--:|:--:|
+| Adelie | $\beta_0$ | $\beta_1$ |
+| Chinstrap | $\beta_0 + \beta_2$ | $\beta_1 + \beta_4$ |
+| Gentoo | $\beta_0 + \beta_3$ | $\beta_1 + \beta_5$ |
+
+De la tabla salen las hipótesis:
+
+- **Paralelismo** (la misma pendiente): $H_0)\ \beta_4 = \beta_5 = 0$.
+- **Coincidencia** (la misma recta): $H_0)\ \beta_2 = \beta_3 = \beta_4 = \beta_5 = 0$.
+
+Ahora el paralelismo involucra dos coeficientes, así que la prueba $t$ no alcanza y hay que comparar modelos:
+
+```{r}
+paralelas <- lm(masa ~ largo_aleta + especie, data = pinguinos)
+distintas <- lm(masa ~ largo_aleta * especie, data = pinguinos)
+
+anova(paralelas, distintas)
+```
+
+```{r}
+#| include: false
+an <- anova(paralelas, distintas); k <- unname(coef(distintas))
+stopifnot(an[["Pr(>F)"]][2] < .05, k[5] > 0, k[6] > 0, k[6] > k[5])
+```
+
+::: {.ejemplo data-latex=""}
+El p-valor es `r num(an[["Pr(>F)"]][2], 4)`. Con un nivel de significación del 5%, rechazamos el paralelismo: la relación entre el largo de la aleta y la masa depende de la especie. Por eso informamos una pendiente para cada una.
+
+```{r}
+coef(distintas)
+```
+
+Por cada milímetro más de aleta, la masa media estimada aumenta:
+
+- `r num(k[2], 1)` g en los **Adelie**;
+- $`r numm(k[2], 1)` + `r numm(k[5], 1)` = `r numm(k[2] + k[5], 1)`$ g en los **Chinstrap**;
+- $`r numm(k[2], 1)` + `r numm(k[6], 1)` = `r numm(k[2] + k[6], 1)`$ g en los **Gentoo**.
+:::
+
+::: {.ejercicio data-latex=""}
+Realizá el test de coincidencia para los pingüinos. ¿Cuál es el modelo reducido? ¿Cuántos grados de libertad tiene el numerador? Si ya rechazaste el paralelismo, ¿hacía falta esta prueba?
+:::
+
+## Para cerrar
+
+Los tres modelos, para una explicativa cuantitativa y un factor:
+
+| Modelo | En R | Rectas |
+|:--|:--|:--|
+| Sin el factor | `y ~ x` | Una sola |
+| Aditivo | `y ~ x + factor` | Paralelas |
+| Con interacción | `y ~ x * factor` | Una pendiente por grupo |
+
+Con esto terminamos de armar el modelo lineal: podemos usar explicativas cuantitativas, cualitativas y sus interacciones. Pero todas nuestras conclusiones dependen de supuestos que todavía no revisamos. De eso se ocupa la Unidad 4.

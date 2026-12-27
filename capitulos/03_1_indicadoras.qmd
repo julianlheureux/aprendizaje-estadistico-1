@@ -2,13 +2,231 @@
 \thispagestyle{primerapagina}
 ```
 
-# Factores y variables indicadoras
+```{r}
+#| include: false
+source("R/estilo.R")
+```
 
-::: {.en-construccion data-latex=""}
-Capítulo en construcción.
+# Factores y variables indicadoras {#sec-indicadoras}
+
+::: {.presentacion-capitulo data-latex=""}
+¿Cómo entra en una ecuación una variable que no es un número, como el sexo o la especie? En este capítulo vemos cómo traducir un predictor cualitativo a variables que valen 0 o 1, y qué significan los coeficientes cuando lo hacemos.
 :::
 
-Temas previstos:
+## Un predictor que no es un número
 
-- Definición de predictores cualitativos (factores).
-- Variables indicadoras y categoría de referencia.
+En la Unidad 2 todas las explicativas eran cuantitativas. Pero muchas preguntas involucran variables **cualitativas**: ¿el precio de un alquiler cambia según el barrio?, ¿el rendimiento de un cultivo depende del tipo de fertilizante?
+
+::: {.concepto data-latex=""}
+Un predictor cualitativo se llama **factor**, y sus categorías se llaman **niveles**.
+:::
+
+En esta unidad la respuesta sigue siendo cuantitativa. Lo que cambia es el tipo de explicativas:
+
+- si son **todas cualitativas**, el modelo se conoce como modelo de comparación de medias o **modelo ANOVA** (@sec-un-factor y @sec-dos-factores);
+- si hay de los **dos tipos**, tenemos una recta para cada grupo (@sec-cuali-cuanti).
+
+En los dos casos seguimos usando el modelo lineal, así que casi todo lo que ya sabemos sirve sin cambios.
+
+### Los datos {.unnumbered}
+
+Vamos a trabajar con mediciones de 333 pingüinos de tres especies, observados en islas de la Antártida entre 2007 y 2009:
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+pinguinos <- read.csv("datos/pinguinos.csv", stringsAsFactors = TRUE)
+glimpse(pinguinos)
+```
+
+Las variables son la especie, la isla, el largo y el alto del pico (en mm), el largo de la aleta (en mm), la masa corporal (en gramos), el sexo y el año de la medición.
+
+::: {.info data-latex=""}
+Los datos fueron recolectados por Kristen Gorman y la estación Palmer. Vienen incluidos en R desde la versión 4.5 con el nombre `penguins`. En nuestro archivo tradujimos los nombres y sacamos los 11 animales con datos faltantes.
+:::
+
+## Un factor con dos niveles
+
+Empezamos con una pregunta sencilla: ¿la masa corporal promedio es distinta entre machos y hembras?
+
+```{r}
+#| label: fig-masa-sexo
+#| fig-cap: "Masa corporal de los pingüinos según el sexo."
+#| fig-width: 5.5
+#| fig-height: 3.4
+ggplot(pinguinos, aes(x = sexo, y = masa)) +
+  geom_boxplot(width = 0.5) +
+  labs(x = "Sexo", y = "Masa corporal (g)")
+```
+
+Para incorporar el sexo al modelo necesitamos números. La solución es crear una variable que indique si se cumple o no una condición.
+
+::: {.concepto data-latex=""}
+Una **variable indicadora** (o *dummy*) vale 1 si la observación pertenece a una categoría y 0 si no pertenece.
+:::
+
+En nuestro caso:
+
+$$
+D_i = \begin{cases} 1 & \text{si el pingüino } i \text{ es macho} \\ 0 & \text{si el pingüino } i \text{ es hembra} \end{cases}
+$$
+
+y el modelo tiene la misma forma que una regresión simple:
+
+$$
+y_i = \beta_0 + \beta_1 D_i + \varepsilon_i, \qquad \varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)
+$$
+
+### ¿Qué significan los coeficientes? {.unnumbered}
+
+Como $D_i$ solo puede valer 0 o 1, el modelo no describe una recta, sino **dos medias**:
+
+$$
+E(Y \mid D) = \begin{cases} \beta_0 & \text{para las hembras } (D = 0) \\ \beta_0 + \beta_1 & \text{para los machos } (D = 1) \end{cases}
+$$
+
+::: {.concepto data-latex=""}
+El nivel al que le corresponde el 0 se llama **categoría de referencia**.
+
+- $\beta_0$ es la **media** de la categoría de referencia.
+- $\beta_1$ es la **diferencia** entre la media de la otra categoría y la de referencia.
+:::
+
+A diferencia de lo que pasaba con muchas regresiones de la Unidad 2, acá la ordenada al origen siempre tiene interpretación.
+
+```{r}
+#| include: false
+m1 <- lm(masa ~ sexo, data = pinguinos); b <- unname(coef(m1)); s1 <- coef(summary(m1))
+med <- tapply(pinguinos$masa, pinguinos$sexo, mean)
+tt <- t.test(masa ~ sexo, data = pinguinos, var.equal = TRUE)
+stopifnot(all.equal(as.vector(med), c(b[1], b[1] + b[2])), s1[2, 4] < 1e-4, nrow(pinguinos) == 333,
+          abs(s1[2, 3]^2 - summary(m1)$fstatistic[1]) < 1e-6,
+          all.equal(abs(unname(tt$statistic)), s1[2, 3]))
+```
+
+::: {.ejemplo data-latex=""}
+En R no hace falta crear la indicadora: si la explicativa es un factor, `lm()` lo hace por nosotros.
+
+```{r}
+modelo <- lm(masa ~ sexo, data = pinguinos)
+summary(modelo)
+```
+
+El nombre `sexomacho` indica que la variable vale 1 para los machos. El modelo estimado es:
+
+$$
+\hat{y} = `r numm(b[1], 1)` + `r numm(b[2], 1)`\,D
+$$
+
+- La masa promedio estimada de las **hembras** es de `r num(b[1], 1)` g.
+- Los **machos** pesan, en promedio, `r num(b[2], 1)` g más que las hembras. Su masa promedio estimada es $`r numm(b[1], 1)` + `r numm(b[2], 1)` = `r numm(b[1] + b[2], 1)`$ g.
+:::
+
+Esas estimaciones son, exactamente, las medias muestrales de cada grupo:
+
+```{r}
+pinguinos |>
+  group_by(sexo) |>
+  summarise(n = n(), media = mean(masa), desvio = sd(masa))
+```
+
+No es casualidad. Mínimos cuadrados busca, para cada grupo, el número que minimiza la suma de los cuadrados de las distancias a sus observaciones, y ese número es la media.
+
+### ¿Hay diferencia entre los grupos? {.unnumbered}
+
+Como $\beta_1$ es la diferencia entre las dos medias poblacionales, preguntarnos si son distintas equivale a probar:
+
+$$
+H_0)\ \beta_1 = 0 \qquad\qquad H_1)\ \beta_1 \neq 0
+$$
+
+con la prueba $t$ de siempre. En el ejemplo, $t_{obs} = `r numm(s1[2, 3])`$ y el p-valor es menor que $0{,}0001$. Con un nivel de significación del 5%, rechazamos $H_0$: hay evidencia de que la masa promedio de machos y hembras es distinta.
+
+::: {.comentario data-latex=""}
+Esta prueba ya la conocías: es el test $t$ para comparar dos medias con muestras independientes y variancias iguales. Podés comprobarlo con `t.test(masa ~ sexo, data = pinguinos, var.equal = TRUE)`. También coincide con el test $F$ de regresión, porque hay una sola explicativa y entonces $F = t^2$.
+:::
+
+## La elección de la referencia
+
+¿Por qué las hembras valen 0 y los machos 1? Porque R ordena los niveles alfabéticamente y toma el primero como referencia. La elección es arbitraria, y se cambia con `relevel()`:
+
+```{r}
+pinguinos <- pinguinos |>
+  mutate(sexo_2 = relevel(sexo, ref = "macho"))
+
+modelo_2 <- lm(masa ~ sexo_2, data = pinguinos)
+coef(modelo_2)
+```
+
+```{r}
+#| include: false
+b2 <- unname(coef(modelo_2))
+stopifnot(all.equal(b2[2], -b[2]), all.equal(fitted(modelo), fitted(modelo_2)))
+```
+
+Ahora la ordenada es la media de los machos, y el otro coeficiente es la misma diferencia con el signo cambiado. Cambian los **coeficientes** y su interpretación, pero no cambia nada de lo importante: los valores ajustados, los residuos, el $R^2$ y la conclusión del test son idénticos.
+
+::: {.info data-latex=""}
+Conviene elegir como referencia una categoría que facilite la comparación: el tratamiento habitual, el grupo control o el más numeroso. Y, al interpretar, hay que aclarar siempre **cuál es**. Decir "el coeficiente vale `r num(b[2], 0)`" no significa nada si no se sabe contra quién se compara.
+:::
+
+::: {.ejercicio data-latex=""}
+Hay otras codificaciones posibles. Supongamos que definimos $D_i = 1$ para los machos y $D_i = -1$ para las hembras. Escribí la media de cada grupo en función de $\beta_0$ y $\beta_1$. ¿Qué representa ahora cada coeficiente? ¿Cuánto valdrían sus estimaciones?
+:::
+
+## Más de dos niveles
+
+La especie tiene tres niveles: Adelie, Chinstrap y Gentoo. Una idea tentadora es codificarlos como 1, 2 y 3 y usar esa variable en el modelo.
+
+**No hay que hacerlo.** Al poner esos números le estaríamos diciendo al modelo que las especies tienen un orden y que la diferencia de masa entre Adelie y Chinstrap es igual a la diferencia entre Chinstrap y Gentoo. Nada de eso tiene por qué ser cierto. Además, con otro orden obtendríamos otro modelo.
+
+Lo correcto es usar varias indicadoras. ¿Cuántas? Con dos alcanza:
+
+$$
+D_{i1} = \begin{cases} 1 & \text{si } i \text{ es Chinstrap} \\ 0 & \text{en otro caso} \end{cases}
+\qquad
+D_{i2} = \begin{cases} 1 & \text{si } i \text{ es Gentoo} \\ 0 & \text{en otro caso} \end{cases}
+$$
+
+| Especie | $D_1$ | $D_2$ |
+|:--|:--:|:--:|
+| Adelie (referencia) | 0 | 0 |
+| Chinstrap | 1 | 0 |
+| Gentoo | 0 | 1 |
+
+Si las dos valen 0, ya sabemos que el pingüino es Adelie: una tercera indicadora no agregaría información.
+
+::: {.concepto data-latex=""}
+Para incorporar un factor con $a$ niveles se necesitan $a - 1$ **variables indicadoras**. El nivel que no tiene indicadora propia es la categoría de referencia.
+:::
+
+::: {.comentario data-latex=""}
+**¿Y si agregamos las tres?** Para cada pingüino, la suma de las tres indicadoras sería siempre 1, es decir, igual a la columna de unos de la matriz $\mathbf{X}$. Con una columna que es suma de otras, $\mathbf{X}^\top\mathbf{X}$ no tiene inversa y los coeficientes no se pueden calcular de manera única.
+:::
+
+Con `model.matrix()` podemos ver las columnas que arma R. Miramos un pingüino de cada especie:
+
+```{r}
+uno_por_especie <- pinguinos |>
+  group_by(especie) |>
+  slice(1) |>
+  ungroup()
+
+model.matrix(~ especie, data = uno_por_especie)[, 1:3]
+```
+
+La primera columna es la de unos, y las otras dos son $D_1$ y $D_2$.
+
+::: {.info data-latex=""}
+**Atención con los factores codificados con números.** Es común que una base traiga 1 = "bajo", 2 = "medio", 3 = "alto", o un código de región. Para R esa columna es numérica, y `lm()` le va a estimar **una** pendiente. Hay que convertirla antes con `factor()`.
+:::
+
+## Para cerrar
+
+- Un factor con $a$ niveles entra al modelo con $a - 1$ indicadoras.
+- Si no hay otras explicativas, la ordenada es la media de la categoría de referencia, y cada uno de los otros coeficientes es una **diferencia** con respecto a ella.
+- Cambiar la referencia cambia los coeficientes, pero no el modelo ajustado.
+
+En el próximo capítulo usamos estas ideas para comparar las medias de las tres especies.

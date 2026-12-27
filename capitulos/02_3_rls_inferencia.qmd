@@ -324,7 +324,7 @@ Esta información se organiza en el cuadro de **análisis de la variancia** (ANO
 | Fuente de variación | Suma de cuadrados | Grados de libertad | Cuadrado medio | $F$ |
 |:--|:--:|:--:|:--:|:--:|
 | Regresión | $SCR$ | $1$ | $CMR = SCR/1$ | $CMR/CME$ |
-| Error | $SCE$ | $n-2$ | $CME = SCE/(n-2)$ | |
+| Error | $SCE$ | $n-2$ | $CME = \frac{SCE}{(n-2)}$ | |
 | Total | $SCT$ | $n-1$ | | |
 
 La regresión tiene un grado de libertad porque hay una sola variable explicativa. El cuadrado medio del error es, justamente, la estimación $\hat\sigma^2$ que ya conocemos.

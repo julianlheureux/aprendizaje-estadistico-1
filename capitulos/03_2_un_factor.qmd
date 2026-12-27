@@ -2,13 +2,267 @@
 \thispagestyle{primerapagina}
 ```
 
-# Modelo con un factor
+```{r}
+#| include: false
+source("R/estilo.R")
+```
 
-::: {.en-construccion data-latex=""}
-Capítulo en construcción.
+# Modelo con un factor {#sec-un-factor}
+
+::: {.presentacion-capitulo data-latex=""}
+En este capítulo comparamos las medias de varios grupos con un modelo lineal. Primero respondemos si hay alguna diferencia y, si la hay, buscamos entre qué grupos está.
 :::
 
-Temas previstos:
+## El modelo
 
-- Respuesta normal y un solo factor explicativo.
-- Comparaciones múltiples.
+Queremos saber si la masa corporal promedio de los pingüinos es distinta según la especie. Empezamos explorando los datos:
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+pinguinos <- read.csv("datos/pinguinos.csv", stringsAsFactors = TRUE)
+
+pinguinos |>
+  group_by(especie) |>
+  summarise(n = n(), media = mean(masa), desvio = sd(masa))
+```
+
+```{r}
+#| label: fig-masa-especie
+#| fig-cap: "Masa corporal según la especie. Los rombos indican las medias."
+#| fig-width: 6.5
+#| fig-height: 3.6
+ggplot(pinguinos, aes(x = especie, y = masa)) +
+  geom_boxplot(width = 0.5) +
+  stat_summary(fun = mean, geom = "point", shape = 18, size = 4,
+               colour = "white") +
+  labs(x = "Especie", y = "Masa corporal (g)")
+```
+
+Los Gentoo son claramente más pesados. Entre Adelie y Chinstrap casi no se nota diferencia.
+
+Con las indicadoras del @sec-indicadoras, tomando Adelie como referencia, el modelo es:
+
+$$
+y_i = \beta_0 + \beta_1D_{i1} + \beta_2D_{i2} + \varepsilon_i, \qquad \varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)
+$$
+
+donde $D_{i1}$ indica si el pingüino es Chinstrap y $D_{i2}$ si es Gentoo. Entonces, las medias de cada especie son:
+
+$$
+E(Y \mid \text{especie}) = \begin{cases}
+\mu_A = \beta_0 & \text{Adelie} \\
+\mu_C = \beta_0 + \beta_1 & \text{Chinstrap} \\
+\mu_G = \beta_0 + \beta_2 & \text{Gentoo}
+\end{cases}
+$$
+
+::: {.info data-latex=""}
+Los supuestos son los de siempre, leídos en términos de grupos: dentro de cada especie la masa tiene distribución normal, **con la misma variancia en todas**, y las observaciones son independientes. En la Unidad 4 vemos cómo revisarlos.
+:::
+
+```{r}
+#| include: false
+m <- lm(masa ~ especie, data = pinguinos); b <- unname(coef(m)); s <- summary(m); co <- coef(s)
+an <- anova(m); n <- nrow(pinguinos)
+CMEv <- an[2, 3]; Fv <- an[1, 4]
+nn <- table(pinguinos$especie)
+stopifnot(n == 333, co[2, 4] > .05, co[3, 4] < 1e-4, Fv > qf(.95, 2, n - 3), b[2] > 0)
+```
+
+::: {.ejemplo data-latex=""}
+```{r}
+modelo <- lm(masa ~ especie, data = pinguinos)
+summary(modelo)
+```
+
+- La masa promedio estimada de los **Adelie** es de `r num(b[1], 1)` g.
+- Los **Chinstrap** pesan, en promedio, `r num(b[2], 1)` g más que los Adelie.
+- Los **Gentoo** pesan, en promedio, `r num(b[3], 1)` g más que los Adelie.
+
+¿Y la diferencia entre Gentoo y Chinstrap? No aparece en la salida, pero se calcula restando: $\hat\beta_2 - \hat\beta_1 = `r numm(b[3], 2)` - `r numm(b[2], 2)` = `r numm(b[3] - b[2], 2)`$ g.
+:::
+
+## ¿Influye el factor? {#sec-anova}
+
+Si la especie no tuviera ningún efecto, las tres medias serían iguales. Como las diferencias con la referencia son $\beta_1$ y $\beta_2$, las hipótesis se pueden escribir de dos maneras equivalentes:
+
+| | Con las medias | Con los coeficientes |
+|:--|:--|:--|
+| $H_0)$ | $\mu_A = \mu_C = \mu_G$ | $\beta_1 = \beta_2 = 0$ |
+| $H_1)$ | al menos una media es distinta | al menos un $\beta_j \neq 0$, $j = 1, 2$ |
+
+Es el test de regresión de la @sec-test-regresion, con $p = a - 1$. Con un solo factor, las sumas de cuadrados tienen una lectura muy intuitiva. Llamamos $\bar{y}_g$ y $n_g$ a la media y la cantidad de observaciones del grupo $g$, e $\bar{y}$ a la media general:
+
+$$
+\underbrace{\sum_{i=1}^{n}(y_i - \bar{y})^2}_{SCT} \;=\;
+\underbrace{\sum_{g=1}^{a} n_g(\bar{y}_g - \bar{y})^2}_{SCR \text{ (entre grupos)}} \;+\;
+\underbrace{\sum_{g=1}^{a}\ \sum_{i \in g}(y_i - \bar{y}_g)^2}_{SCE \text{ (dentro de los grupos)}}
+$$
+
+Los datos varían por dos motivos: porque los grupos son distintos entre sí y porque, dentro de cada grupo, los individuos no son todos iguales. Si lo primero es mucho mayor que lo segundo, desconfiamos de que las medias sean iguales.
+
+::: {.concepto data-latex=""}
+Para un factor con $a$ niveles, la tabla de **análisis de la variancia** (ANOVA) es:
+
+| Fuente de variación | SC | GL | Cuadrado medio | $F$ |
+|:--|:--:|:--:|:--:|:--:|
+| Entre grupos (factor) | $SCR$ | $a - 1$ | $CMR = SCR/(a-1)$ | $CMR/CME$ |
+| Dentro de los grupos (error) | $SCE$ | $n - a$ | $CME = SCE/(n-a)$ | |
+| Total | $SCT$ | $n - 1$ | | |
+
+Bajo $H_0$, $F \sim F_{a-1,\,n-a}$. Rechazamos $H_0$ si $F_{obs} > F_{a-1,\,n-a;\,1-\alpha}$ o si el p-valor es menor que $\alpha$.
+:::
+
+::: {.ejemplo data-latex=""}
+```{r}
+anova(modelo)
+```
+
+La estadística es $F_{obs} = `r numm(Fv, 1)`$, muy superior al valor crítico $F_{2,\,330;\,0{,}95} = `r numm(qf(.95, 2, 330))`$, y el p-valor es menor que $0{,}0001$. Con un nivel de significación del 5%, rechazamos $H_0$: hay evidencia de que la masa promedio de al menos una especie es distinta de las demás.
+:::
+
+::: {.info data-latex=""}
+El nombre confunde: el análisis de la **variancia** sirve para comparar **medias**. Se llama así porque lo hace comparando dos variaciones, la que hay entre los grupos y la que hay dentro de ellos.
+:::
+
+### No alcanza con mirar los p-valores del resumen {.unnumbered}
+
+En la salida de `summary()`, el p-valor de Chinstrap es `r num(co[2, 4], 3)`. ¿Quiere decir que la especie no importa? No. Esa fila compara **solo** a los Chinstrap con la referencia, los Adelie. Si la referencia fuera Gentoo, los dos coeficientes serían significativos:
+
+```{r}
+otra_referencia <- pinguinos |>
+  mutate(especie = relevel(especie, ref = "Gentoo"))
+
+coef(summary(lm(masa ~ especie, data = otra_referencia)))
+```
+
+```{r}
+#| include: false
+cg <- coef(summary(lm(masa ~ especie, data = otra_referencia)))
+stopifnot(all(cg[2:3, 4] < 1e-4))
+```
+
+::: {.concepto data-latex=""}
+Las pruebas $t$ de cada indicadora dependen de la categoría de referencia. Para saber si un **factor** tiene efecto hay que probar todas sus indicadoras juntas, con un test $F$. Por la misma razón, no se saca del modelo una indicadora sola: el factor entra o sale completo.
+:::
+
+## ¿Cuáles son distintas? Comparaciones múltiples {#sec-comparaciones}
+
+Rechazar $H_0$ nos dice que hay alguna diferencia, pero no dónde está. Con tres especies hay tres comparaciones posibles: $\mu_C - \mu_A$, $\mu_G - \mu_A$ y $\mu_G - \mu_C$. En general, con $a$ niveles hay $a(a-1)/2$ pares.
+
+### El problema de hacer muchas pruebas {.unnumbered}
+
+Lo primero que se nos ocurre es hacer un test $t$ para cada par. Pero cada prueba tiene probabilidad $\alpha$ de encontrar una diferencia que no existe, y al acumular pruebas crece la probabilidad de equivocarnos **en al menos una**. Si todas las medias fueran iguales y las $k$ pruebas fueran independientes, esa probabilidad sería $1 - (1 - \alpha)^{k}$:
+
+```{r}
+#| include: false
+er <- function(k) 1 - .95^k
+```
+
+| Niveles del factor | Comparaciones | Nivel de cada prueba | Error en al menos una |
+|:--:|:--:|:--:|:--:|
+| 3 | 3 | 0,05 | `r num(er(3), 3)` |
+| 4 | 6 | 0,05 | `r num(er(6), 3)` |
+| 6 | 15 | 0,05 | `r num(er(15), 3)` |
+
+::: {.comentario data-latex=""}
+Las comparaciones de a pares no son independientes, porque comparten grupos. Los valores de la tabla son una aproximación, pero el problema es el mismo.
+:::
+
+Los métodos de **comparaciones múltiples** controlan ese error conjunto. Hay varios. Nosotros usamos uno de los más difundidos, el test de Tukey.
+
+### Test de Tukey {.unnumbered}
+
+La idea es exigir una diferencia más grande que la que pediría un test $t$ común.
+
+::: {.concepto data-latex=""}
+**Test HSD de Tukey** (*honestly significant difference*). Para cada par de grupos $g$ y $h$ se prueba $H_0)\ \mu_g = \mu_h$, y se rechaza si
+
+$$
+|\bar{y}_g - \bar{y}_h| > q_{a,\,n-a;\,1-\alpha}\,\sqrt{\frac{CME}{2}\left(\frac{1}{n_g} + \frac{1}{n_h}\right)}
+$$
+
+El lado derecho es el **rango crítico**, y $q$ es un percentil de la distribución del *rango studentizado*. La probabilidad de cometer algún error de tipo I en el conjunto de **todas** las comparaciones es, como máximo, $\alpha$.
+:::
+
+La distribución del rango studentizado describe la distancia, estandarizada, entre la mayor y la menor de $a$ medias muestrales cuando las medias poblacionales son iguales. En R, sus percentiles se calculan con `qtukey()`.
+
+```{r}
+#| include: false
+qv <- qtukey(.95, 3, n - 3)
+rc <- function(i, j) qv * sqrt(CMEv / 2 * (1 / nn[[i]] + 1 / nn[[j]]))
+tk <- TukeyHSD(aov(masa ~ especie, data = pinguinos))$especie
+stopifnot(all.equal(unname(tk[1, 3] - tk[1, 1]), rc("Adelie", "Chinstrap")),
+          tk[1, 4] > .05, all(tk[2:3, 4] < 1e-4), b[2] < rc("Adelie", "Chinstrap"))
+```
+
+::: {.ejemplo data-latex=""}
+Comparamos Chinstrap con Adelie paso a paso:
+
+```{r}
+n_especie <- table(pinguinos$especie)
+n_A <- n_especie[["Adelie"]]
+n_C <- n_especie[["Chinstrap"]]
+
+CME <- sigma(modelo)^2
+q <- qtukey(0.95, nmeans = 3, df = 330)
+
+q * sqrt(CME / 2 * (1 / n_A + 1 / n_C))
+```
+
+La diferencia observada es de `r num(b[2], 1)` g, menor que el rango crítico de `r num(rc("Adelie", "Chinstrap"), 1)` g. No rechazamos $H_0$: no hay evidencia de que esas dos medias difieran.
+:::
+
+Si los grupos tienen tamaños distintos, el rango crítico cambia de un par a otro. Por suerte, `TukeyHSD()` hace todas las cuentas. Necesita el modelo ajustado con `aov()`, que es el mismo modelo con otra presentación:
+
+```{r}
+tukey <- TukeyHSD(aov(masa ~ especie, data = pinguinos))
+tukey
+```
+
+Cada fila muestra la diferencia de medias (`diff`), los límites de un intervalo de confianza (`lwr` y `upr`) y el p-valor ajustado (`p adj`), que ya tiene en cuenta que las comparaciones son varias. Se compara directamente con $\alpha$.
+
+::: {.ejemplo data-latex=""}
+Con un nivel de significación conjunto del 5%:
+
+- La masa promedio de los **Gentoo** es distinta de la de las otras dos especies. Con una confianza conjunta del 95%, la diferencia con los Adelie está entre `r num(tk[2, 2], 0)` y `r num(tk[2, 3], 0)` g, y con los Chinstrap, entre `r num(tk[3, 2], 0)` y `r num(tk[3, 3], 0)` g.
+- No hay evidencia de que las medias de **Adelie** y **Chinstrap** difieran (p-valor ajustado: `r num(tk[1, 4], 3)`).
+:::
+
+Un gráfico resume todo. Los intervalos que **no** incluyen al 0 corresponden a pares con diferencias significativas:
+
+```{r}
+#| echo: false
+#| label: fig-tukey
+#| fig-cap: "Intervalos de confianza de Tukey para las diferencias de masa media."
+#| fig-width: 7
+#| fig-height: 2.6
+d <- data.frame(par = gsub("-", " - ", rownames(tk)), tk)
+d$par <- factor(d$par, rev(d$par))
+ggplot(d, aes(diff, par)) +
+  geom_vline(xintercept = 0, linetype = 2, colour = gris) +
+  geom_segment(aes(x = lwr, xend = upr, yend = par), linewidth = 1.2, colour = celeste) +
+  geom_point(size = 3) +
+  labs(x = "Diferencia de medias (g)", y = NULL)
+```
+
+::: {.info data-latex=""}
+Se obtiene un gráfico parecido con `plot(tukey)`.
+:::
+
+::: {.ejercicio data-latex=""}
+Hacé el mismo análisis con el largo de la aleta como respuesta. ¿Se llega a las mismas conclusiones que con la masa?
+:::
+
+## Para cerrar
+
+El camino para comparar las medias de varios grupos es:
+
+1. **Explorar**: medidas resumen y diagramas de caja por grupo.
+2. **Probar si hay alguna diferencia** con el test $F$.
+3. Si se rechaza $H_0$, **buscar dónde está** con comparaciones múltiples.
+
+La especie explica el `r num(100 * s$r.squared, 0)`% de la variabilidad de la masa. Pero vimos que el sexo también influye. ¿Qué pasa si consideramos los dos factores a la vez?

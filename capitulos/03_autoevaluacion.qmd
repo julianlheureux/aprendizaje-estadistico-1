@@ -1,0 +1,126 @@
+---
+number-sections: false
+---
+
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/autoevaluacion.R")
+```
+
+# Autoevaluación: Predictores cualitativos
+
+::: {.info data-latex=""}
+Intentá responder sin volver a los capítulos ni usar R. En la versión web, cada respuesta se marca en el momento y podés desplegar una explicación.
+:::
+
+## Pregunta 1
+
+Se quiere explicar el gasto mensual de los clientes de un comercio según su medio de pago: efectivo, débito, crédito o billetera virtual. Completar:
+
+- Hacen falta `r fitb(3)` variables indicadoras.
+- Si se comparan todos los pares de medias, hay `r fitb(6)` comparaciones.
+
+`r hide("Explicación")`
+Con $a = 4$ niveles se necesitan $a - 1 = 3$ indicadoras, y hay $4 \cdot 3/2 = 6$ pares.
+`r unhide()`
+
+## Pregunta 2
+
+Con datos de 60 plantas repartidas entre tres fertilizantes (A, B y C) se estimó el siguiente modelo para la altura, en cm:
+
+$$
+\hat{y} = 30 + 5D_B - 2D_C
+$$
+
+donde $D_B$ y $D_C$ indican los fertilizantes B y C. Completar:
+
+- La categoría de referencia es el fertilizante `r mcq(c(answer = "A", "B", "C"))`.
+- La altura media estimada con el fertilizante B es de `r fitb(35)` cm.
+- La altura media estimada con el fertilizante C es de `r fitb(28)` cm.
+- La diferencia estimada entre las medias de B y C es de `r fitb(7)` cm.
+
+`r hide("Explicación")`
+El fertilizante A no tiene indicadora: es la referencia, y su media estimada es 30. Las otras son $30 + 5 = 35$ y $30 - 2 = 28$. La diferencia entre B y C es $5 - (-2) = 7$.
+`r unhide()`
+
+## Pregunta 3
+
+En el modelo de la pregunta anterior, para probar si el fertilizante tiene efecto sobre la altura media se usa una estadística $F$ con `r fitb(2)` y `r fitb(57)` grados de libertad.
+
+`r hide("Explicación")`
+La hipótesis nula es que los dos coeficientes de las indicadoras son cero. Los grados de libertad son $a - 1 = 2$ y $n - a = 60 - 3 = 57$.
+`r unhide()`
+
+## Pregunta 4
+
+Si en lugar de A se toma C como referencia, ¿qué cambia?
+
+`r longmcq(c("Los valores ajustados y el coeficiente de determinación.", "La estadística F del test de regresión.", answer = "Los coeficientes estimados y su interpretación.", "Nada: la salida es idéntica."))`
+
+`r hide("Explicación")`
+La codificación cambia los coeficientes, porque pasan a medir diferencias con otra categoría. El modelo ajustado es el mismo: iguales valores ajustados, residuos, $R^2$ y $F$.
+`r unhide()`
+
+## Pregunta 5
+
+El p-valor de una de las indicadoras de un factor con cuatro niveles es 0,60. Entonces, conviene sacar esa indicadora del modelo.
+
+`r mcq(c("Verdadero", answer = "Falso"))`
+
+`r hide("Explicación")`
+Ese p-valor solo compara un nivel con la referencia. El factor se evalúa completo, con un test $F$, y entra o sale con todas sus indicadoras.
+`r unhide()`
+
+## Pregunta 6
+
+¿Por qué se usa el test de Tukey en lugar de hacer un test $t$ para cada par de medias?
+
+`r longmcq(c("Porque el test t no sirve para comparar dos medias.", answer = "Porque controla la probabilidad de cometer algún error de tipo I en el conjunto de las comparaciones.", "Porque siempre encuentra más diferencias significativas.", "Porque no necesita que los errores tengan variancia constante."))`
+
+`r hide("Explicación")`
+Al hacer muchas pruebas crece la probabilidad de encontrar alguna diferencia por azar. Tukey exige una diferencia mayor para rechazar, así que encuentra igual cantidad de diferencias o **menos** que los tests $t$ individuales.
+`r unhide()`
+
+## Pregunta 7
+
+En un modelo con dos factores e interacción se rechaza la hipótesis de no interacción. ¿Cómo se sigue?
+
+`r longmcq(c("Se sacan los dos factores y se deja solo la interacción.", "Se prueba el efecto de cada factor en el modelo aditivo.", answer = "Se describe el efecto de cada factor para cada nivel del otro.", "Se concluye que ninguno de los factores influye."))`
+
+`r hide("Explicación")`
+Si hay interacción, no existe un único efecto de cada factor: depende del nivel del otro. Los efectos principales quedan en el modelo por el principio de jerarquía.
+`r unhide()`
+
+## Pregunta 8
+
+El consumo mensual de energía de un hogar (en kWh) se modela según la cantidad de electrodomésticos, $x$, y el tipo de vivienda, con $D = 1$ para las casas y $D = 0$ para los departamentos:
+
+$$
+\hat{y} = 50 + 20x + 30D + 5xD
+$$
+
+Completar:
+
+- En los departamentos, por cada electrodoméstico más el consumo medio estimado aumenta en `r fitb(20)` kWh.
+- En las casas, aumenta en `r fitb(25)` kWh.
+- Para hogares con 4 electrodomésticos, el consumo medio estimado de las casas supera al de los departamentos en `r fitb(50)` kWh.
+- Las rectas estimadas `r mcq(c("son paralelas", answer = "no son paralelas"))`.
+
+`r hide("Explicación")`
+La pendiente de las casas es $20 + 5 = 25$. La diferencia entre los dos tipos de vivienda depende de $x$: es $30 + 5x$, que con $x = 4$ vale 50.
+`r unhide()`
+
+## Pregunta 9
+
+En el modelo $y_i = \beta_0 + \beta_1x_i + \beta_2D_i + \beta_3x_iD_i + \varepsilon_i$, completar qué afirma cada hipótesis nula:
+
+- Paralelismo: las rectas tienen `r mcq(c("la misma ordenada", answer = "la misma pendiente", "la misma ordenada y la misma pendiente"))`.
+- Coincidencia: las rectas tienen `r mcq(c("la misma ordenada", "la misma pendiente", answer = "la misma ordenada y la misma pendiente"))`.
+
+`r hide("Explicación")`
+Las rectas son paralelas si las pendientes son iguales, es decir, si $\beta_3 = 0$. Para que coincidan también tienen que ser iguales las ordenadas: $\beta_2 = \beta_3 = 0$.
+`r unhide()`

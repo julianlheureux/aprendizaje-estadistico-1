@@ -19,7 +19,7 @@ book:
   repo-url: https://github.com/julianlheureux/aprendizaje-estadistico-1
   repo-actions: [edit, issue, source]
   downloads: [pdf]
-  page-footer: "Estilo adaptado de [Programación 1](https://github.com/ee-unr/programacion-1), de Marcos Prunello y equipo (CC BY 4.0)"
+  # page-footer: "Estilo adaptado de [Programación 1](https://github.com/ee-unr/programacion-1), de Marcos Prunello y equipo (CC BY 4.0)"
   back-to-top-navigation: true
   chapters:
     - index.qmd
@@ -42,12 +42,14 @@ book:
         - capitulos/02_6_interaccion.qmd
         - capitulos/02_practica_multiple.qmd
         - capitulos/02_autoevaluacion_multiple.qmd
-    # - part: capitulos/03.qmd
-    #   chapters:
-    #     - capitulos/03_1_indicadoras.qmd
-    #     - capitulos/03_2_un_factor.qmd
-    #     - capitulos/03_3_dos_factores.qmd
-    #     - capitulos/03_4_cuali_cuanti.qmd
+    - part: capitulos/03.qmd
+      chapters:
+        - capitulos/03_1_indicadoras.qmd
+        - capitulos/03_2_un_factor.qmd
+        - capitulos/03_3_dos_factores.qmd
+        - capitulos/03_4_cuali_cuanti.qmd
+        - capitulos/03_practica.qmd
+        - capitulos/03_autoevaluacion.qmd
     # - part: capitulos/04.qmd
     #   chapters:
     #     - capitulos/04_1_residuos_supuestos.qmd

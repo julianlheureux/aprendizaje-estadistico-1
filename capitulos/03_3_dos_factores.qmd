@@ -2,13 +2,232 @@
 \thispagestyle{primerapagina}
 ```
 
-# Modelo con dos o más factores
+```{r}
+#| include: false
+source("R/estilo.R")
+```
 
-::: {.en-construccion data-latex=""}
-Capítulo en construcción.
+# Modelo con dos o más factores {#sec-dos-factores}
+
+::: {.presentacion-capitulo data-latex=""}
+En este capítulo incorporamos dos factores al modelo. Vemos qué significa que sus efectos se sumen, qué significa que interactúen y en qué orden conviene hacer las pruebas.
 :::
 
-Temas previstos:
+## Dos factores a la vez
 
-- Dos o más factores de clasificación.
-- Concepto de interacción.
+La masa de los pingüinos cambia según la especie y según el sexo. Ahora queremos estudiar los dos factores juntos:
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+pinguinos <- read.csv("datos/pinguinos.csv", stringsAsFactors = TRUE)
+
+medias <- pinguinos |>
+  group_by(especie, sexo) |>
+  summarise(n = n(), media = mean(masa), .groups = "drop")
+medias
+```
+
+Con 3 especies y 2 sexos hay $3 \times 2 = 6$ combinaciones, y tenemos datos de todas. La forma habitual de graficarlas es un **gráfico de perfiles**: un factor en el eje horizontal y una línea para cada nivel del otro.
+
+```{r}
+#| label: fig-perfiles
+#| fig-cap: "Masa media observada según el sexo y la especie."
+#| fig-width: 6.5
+#| fig-height: 3.8
+ggplot(medias, aes(x = sexo, y = media, colour = especie, group = especie)) +
+  geom_line(aes(linetype = especie), linewidth = 1) +
+  geom_point(aes(shape = especie), size = 3) +
+  scale_colour_manual(values = c("#2E8BC0", "#DD6E42", "#12355B")) +
+  labs(x = "Sexo", y = "Masa media (g)", colour = "Especie",
+       linetype = "Especie", shape = "Especie")
+```
+
+::: {.info data-latex=""}
+Las líneas unen medias de grupos distintos solo para facilitar la comparación. No hay valores intermedios entre "hembra" y "macho".
+:::
+
+## El modelo aditivo {#sec-dos-aditivo}
+
+El modelo más simple suma los efectos de los dos factores. Necesitamos dos indicadoras para la especie y una para el sexo:
+
+- $D_{i1}$ vale 1 si el pingüino es Chinstrap y 0 si no;
+- $D_{i2}$ vale 1 si es Gentoo y 0 si no;
+- $S_i$ vale 1 si es macho y 0 si es hembra.
+
+$$
+y_i = \beta_0 + \beta_1D_{i1} + \beta_2D_{i2} + \beta_3S_i + \varepsilon_i, \qquad \varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)
+$$
+
+La categoría de referencia ahora es una **combinación**: las hembras Adelie. Reemplazando las indicadoras obtenemos la media de cada grupo:
+
+| Especie | Hembras | Machos | Diferencia |
+|:--|:--:|:--:|:--:|
+| Adelie | $\beta_0$ | $\beta_0 + \beta_3$ | $\beta_3$ |
+| Chinstrap | $\beta_0 + \beta_1$ | $\beta_0 + \beta_1 + \beta_3$ | $\beta_3$ |
+| Gentoo | $\beta_0 + \beta_2$ | $\beta_0 + \beta_2 + \beta_3$ | $\beta_3$ |
+
+La última columna muestra lo que supone este modelo: la diferencia entre machos y hembras es **la misma en todas las especies**. En el gráfico de perfiles, eso equivale a líneas paralelas.
+
+```{r}
+#| include: false
+ad <- lm(masa ~ especie + sexo, data = pinguinos); it <- lm(masa ~ especie * sexo, data = pinguinos)
+b <- unname(coef(ad)); g <- unname(coef(it)); ci <- coef(summary(it))
+ai <- anova(ad, it); ase <- anova(lm(masa ~ especie, pinguinos), ad); aes_ <- anova(lm(masa ~ sexo, pinguinos), ad)
+mm <- function(e, s) medias$media[medias$especie == e & medias$sexo == s]
+dif <- sapply(c("Adelie", "Chinstrap", "Gentoo"), function(e) mm(e, "macho") - mm(e, "hembra"))
+stopifnot(ai[["Pr(>F)"]][2] < .001, all.equal(unname(dif), c(g[4], g[4] + g[5], g[4] + g[6])),
+          all(b[2:4] > 0), dif[["Chinstrap"]] < dif[["Adelie"]], dif[["Gentoo"]] > dif[["Adelie"]],
+          all.equal(g[1], mm("Adelie", "hembra")), ci[6, 4] > .05, ci[5, 4] < .05)
+```
+
+::: {.ejemplo data-latex=""}
+```{r}
+aditivo <- lm(masa ~ especie + sexo, data = pinguinos)
+coef(summary(aditivo))
+```
+
+- La masa promedio estimada de las **hembras Adelie** es de `r num(b[1], 1)` g.
+- **Para un mismo sexo**, los Chinstrap pesan en promedio `r num(b[2], 1)` g más que los Adelie, y los Gentoo, `r num(b[3], 1)` g más que los Adelie.
+- **Para una misma especie**, los machos pesan en promedio `r num(b[4], 1)` g más que las hembras.
+
+Por ejemplo, la masa promedio estimada de los machos Gentoo es $\hat\beta_0 + \hat\beta_2 + \hat\beta_3 = `r numm(b[1] + b[3] + b[4], 1)`$ g.
+:::
+
+El "manteniendo constantes las demás variables" de la regresión múltiple se transforma en "para un mismo nivel del otro factor".
+
+::: {.comentario data-latex=""}
+Con un solo factor, las estimaciones coincidían con las medias muestrales. En el modelo aditivo ya no: hay 6 grupos y solo 4 coeficientes, así que el modelo no puede reproducir las 6 medias. Los machos Gentoo, por ejemplo, tienen una media observada de `r num(mm("Gentoo", "macho"), 1)` g.
+:::
+
+## El modelo con interacción {#sec-dos-interaccion}
+
+¿Es razonable suponer que la diferencia entre machos y hembras es igual en todas las especies? En la @fig-perfiles las líneas no parecen paralelas: la de los Chinstrap es más chata que las otras.
+
+::: {.concepto data-latex=""}
+Hay **interacción** entre dos factores cuando el efecto de uno depende del nivel del otro.
+:::
+
+Es la misma idea que vimos en el @sec-interaccion, y se incorpora igual: agregando productos. Como la especie tiene dos indicadoras, son **dos** términos:
+
+$$
+y_i = \beta_0 + \beta_1D_{i1} + \beta_2D_{i2} + \beta_3S_i + \beta_4D_{i1}S_i + \beta_5D_{i2}S_i + \varepsilon_i
+$$
+
+::: {.concepto data-latex=""}
+La interacción entre un factor con $a$ niveles y otro con $b$ niveles agrega $(a-1)(b-1)$ términos al modelo.
+:::
+
+Volvemos a armar la tabla de medias:
+
+| Especie | Hembras | Machos | Diferencia |
+|:--|:--:|:--:|:--:|
+| Adelie | $\beta_0$ | $\beta_0 + \beta_3$ | $\beta_3$ |
+| Chinstrap | $\beta_0 + \beta_1$ | $\beta_0 + \beta_1 + \beta_3 + \beta_4$ | $\beta_3 + \beta_4$ |
+| Gentoo | $\beta_0 + \beta_2$ | $\beta_0 + \beta_2 + \beta_3 + \beta_5$ | $\beta_3 + \beta_5$ |
+
+Ahora cada especie tiene su propia diferencia entre sexos. Los coeficientes $\beta_4$ y $\beta_5$ miden cuánto se aparta la de cada especie de la diferencia que hay en la referencia.
+
+::: {.ejemplo data-latex=""}
+```{r}
+interaccion <- lm(masa ~ especie * sexo, data = pinguinos)
+coef(summary(interaccion))
+```
+
+- La masa promedio estimada de las **hembras Adelie** es de `r num(g[1], 1)` g.
+- **Entre las hembras**, las Chinstrap pesan en promedio `r num(g[2], 1)` g más que las Adelie, y las Gentoo, `r num(g[3], 1)` g más.
+- **Entre los Adelie**, los machos pesan en promedio `r num(g[4], 1)` g más que las hembras.
+- La diferencia entre machos y hembras es `r num(-g[5], 1)` g **menor** en los Chinstrap que en los Adelie: vale $`r numm(g[4], 1)` - `r numm(-g[5], 1)` = `r numm(g[4] + g[5], 1)`$ g.
+- En los Gentoo es `r num(g[6], 1)` g **mayor** que en los Adelie: vale $`r numm(g[4], 1)` + `r numm(g[6], 1)` = `r numm(g[4] + g[6], 1)`$ g.
+:::
+
+Este modelo tiene tantos coeficientes como grupos, así que sus estimaciones vuelven a coincidir con las medias muestrales.
+
+::: {.info data-latex=""}
+Cambió el significado de los coeficientes. En el modelo aditivo, $\beta_3$ era la diferencia entre sexos en **cualquier** especie. Con interacción, es la diferencia **solo en los Adelie**. Lo mismo pasa con $\beta_1$ y $\beta_2$, que ahora comparan especies solo entre las hembras.
+:::
+
+## ¿Qué probamos primero? {#sec-orden-tests}
+
+Con dos factores hay tres preguntas: ¿hay interacción?, ¿influye el sexo?, ¿influye la especie? Siempre se empieza por la **interacción**, porque de su respuesta depende que las otras tengan sentido.
+
+::: {.concepto data-latex=""}
+1. **Probar la interacción.**
+2. Si **se rechaza** $H_0$, nos quedamos con el modelo con interacción. No corresponde hablar de "el" efecto de un factor: hay que describirlo **para cada nivel** del otro.
+3. Si **no se rechaza** $H_0$, pasamos al modelo aditivo y probamos cada factor por separado.
+:::
+
+### Paso 1: la interacción {.unnumbered}
+
+$$
+H_0)\ \beta_4 = \beta_5 = 0 \qquad\qquad H_1)\ \text{al menos uno es distinto de cero}
+$$
+
+Son dos coeficientes, así que usamos el test F parcial de la @sec-f-parcial. El modelo reducido es el aditivo:
+
+```{r}
+anova(aditivo, interaccion)
+```
+
+::: {.ejemplo data-latex=""}
+Con $F_{obs} = `r numm(ai$F[2])`$ y un p-valor de `r num(ai[["Pr(>F)"]][2], 4)`, rechazamos $H_0$ con un nivel de significación del 5%. Hay evidencia de que la diferencia de masa promedio entre machos y hembras depende de la especie.
+
+Entonces, nos detenemos acá e informamos la diferencia en cada especie: los machos superan a las hembras, en promedio, en `r num(dif[["Adelie"]], 0)` g en los Adelie, `r num(dif[["Chinstrap"]], 0)` g en los Chinstrap y `r num(dif[["Gentoo"]], 0)` g en los Gentoo.
+:::
+
+Otra vez, no alcanza con mirar los p-valores individuales. El de `especieGentoo:sexomacho` es `r num(ci[6, 4], 3)`, pero solo compara a los Gentoo con los Adelie. La interacción se prueba **completa**.
+
+### Paso 2: los efectos de cada factor {.unnumbered}
+
+Si la interacción **no** hubiera sido significativa, trabajaríamos con el modelo aditivo de la @sec-dos-aditivo. Las hipótesis serían:
+
+- **Efecto del sexo**: $H_0)\ \beta_3 = 0$. Es un solo coeficiente, así que sirve la prueba $t$ o el test F parcial.
+- **Efecto de la especie**: $H_0)\ \beta_1 = \beta_2 = 0$. Son dos coeficientes: va el test F parcial.
+
+En cada caso, el modelo reducido es el que no tiene el factor que se pone a prueba. Para la especie, el código sería:
+
+```{r}
+#| eval: false
+solo_sexo <- lm(masa ~ sexo, data = pinguinos)
+anova(solo_sexo, aditivo)
+```
+
+::: {.info data-latex=""}
+**¿Y si usamos `anova(aditivo)`?** Las sumas de cuadrados que muestra son secuenciales, como vimos en la @sec-test-regresion. Si los grupos no tienen todos el mismo tamaño, el resultado depende del orden en que escribimos los factores. Comparar dos modelos evita el problema y deja en claro qué se está probando.
+:::
+
+::: {.ejercicio data-latex=""}
+Con los mismos datos, estudiá el largo del pico en función de la especie y el sexo. ¿Hay evidencia de interacción? Según lo que obtengas, seguí el camino que corresponda y redactá una conclusión.
+:::
+
+```{r}
+#| include: false
+pic <- anova(lm(largo_pico ~ especie + sexo, pinguinos), lm(largo_pico ~ especie * sexo, pinguinos))
+stopifnot(pic[["Pr(>F)"]][2] > .05)
+```
+
+## Más de dos factores
+
+Todo se extiende sin ideas nuevas. Con tres factores podríamos incluir sus indicadoras, las interacciones de a dos y también la interacción triple. Pero la cantidad de coeficientes crece muy rápido, las interacciones entre tres factores son difíciles de interpretar y algunas combinaciones pueden quedar con pocos datos, o con ninguno.
+
+::: {.comentario data-latex=""}
+Nos pasaría con la **isla**: los Gentoo solo se observaron en Biscoe y los Chinstrap solo en Dream. Con estos datos no se puede estimar la interacción completa entre la especie y la isla, porque faltan combinaciones.
+:::
+
+```{r}
+#| include: false
+ti <- table(pinguinos$especie, pinguinos$isla)
+stopifnot(ti["Gentoo", c("Dream", "Torgersen")] == 0, ti["Chinstrap", c("Biscoe", "Torgersen")] == 0)
+```
+
+El principio de jerarquía sigue valiendo: si el modelo incluye una interacción, también debe incluir los factores que la forman.
+
+## Para cerrar
+
+- En el modelo **aditivo**, el efecto de un factor es igual en todos los niveles del otro. Las líneas del gráfico de perfiles son paralelas.
+- Con **interacción**, el efecto de un factor depende del nivel del otro. Las líneas no son paralelas.
+- Siempre se prueba **primero la interacción**.
+
+Nos falta un caso: cuando una explicativa es un factor y la otra es cuantitativa. Ahí las líneas dejan de ser una ayuda visual y pasan a ser verdaderas rectas.
