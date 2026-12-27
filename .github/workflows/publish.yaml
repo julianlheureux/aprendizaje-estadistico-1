@@ -1,10 +1,14 @@
 # Compila el libro y lo publica en GitHub Pages (rama gh-pages).
-# Mientras el repositorio sea privado se deja solo el disparo manual.
-# Para publicar con cada push a main, descomentar las dos líneas de "push".
+# Corre solo con cada push a main, y también a mano desde la pestaña Actions.
 on:
   workflow_dispatch:
-  # push:
-  #   branches: main
+  push:
+    branches: main
+
+# Si llegan varios push seguidos, no se publican dos versiones a la vez
+concurrency:
+  group: publicar
+  cancel-in-progress: false
 
 name: Quarto Publish
 

@@ -11,3 +11,4 @@
 *_files/
 # Restos de una compilación interrumpida
 /capitulos/*.html
+/site_libs/
