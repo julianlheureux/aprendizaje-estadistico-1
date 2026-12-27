@@ -9,3 +9,5 @@
 **/*.quarto_ipynb
 *_cache/
 *_files/
+# Restos de una compilación interrumpida
+/capitulos/*.html

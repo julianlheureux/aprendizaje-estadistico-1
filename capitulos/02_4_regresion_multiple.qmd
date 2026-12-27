@@ -2,16 +2,292 @@
 \thispagestyle{primerapagina}
 ```
 
-# Regresión lineal múltiple
+```{r}
+#| include: false
+source("R/estilo.R")
+```
 
-::: {.en-construccion data-latex=""}
-Capítulo en construcción.
+# Regresión lineal múltiple: modelo y estimación {#sec-rlm-modelo}
+
+::: {.presentacion-capitulo data-latex=""}
+Casi ningún fenómeno depende de una sola variable. En este capítulo incorporamos varias explicativas en un mismo modelo, aprendemos a estimarlo y a interpretar sus coeficientes, y vemos por qué los resultados pueden ser muy distintos de los de una regresión simple.
 :::
 
-Temas previstos:
+## Más de una variable explicativa
 
-- Planteo del modelo, supuestos y notación matricial.
-- Estimación por mínimos cuadrados e interpretación de los coeficientes.
-- Partición de la suma de cuadrados. Test de regresión y tests parciales.
-- Interacción entre predictores cuantitativos.
-- Predicción.
+Volvemos a la consultora y a sus datos de publicidad. Ya sabemos que la inversión en TV ayuda a explicar las ventas, pero que deja casi un 40% de la variabilidad sin explicar. La empresa también invierte en radio y en periódicos. ¿Cómo usamos esa información?
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+library(patchwork)
+
+publicidad <- read.csv("datos/Advertising.csv") |>
+  select(tv = TV, radio, periodico = newspaper, ventas = sales)
+```
+
+```{r}
+#| label: fig-tres-medios
+#| fig-cap: "Ventas según la inversión en cada medio, con la recta de regresión simple de cada gráfico."
+#| fig-width: 9
+#| fig-height: 3.2
+grafico <- ggplot(publicidad, aes(y = ventas)) +
+  geom_point(size = 1) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  labs(y = "Ventas (miles de unidades)")
+
+g1 <- grafico + aes(x = tv) + labs(x = "TV (miles de US$)")
+g2 <- grafico + aes(x = radio) + labs(x = "Radio (miles de US$)")
+g3 <- grafico + aes(x = periodico) + labs(x = "Periódico (miles de US$)")
+
+g1 + g2 + g3
+```
+
+Una primera idea sería ajustar tres regresiones simples, una por medio:
+
+```{r}
+m_tv <- lm(ventas ~ tv, data = publicidad)
+m_radio <- lm(ventas ~ radio, data = publicidad)
+m_periodico <- lm(ventas ~ periodico, data = publicidad)
+```
+
+```{r}
+#| include: false
+fila <- function(m, j = 2) coef(summary(m))[j, ]
+s_tv <- fila(m_tv); s_ra <- fila(m_radio); s_pe <- fila(m_periodico)
+stopifnot(s_tv[4] < 1e-4, s_ra[4] < 1e-4, s_pe[4] > 1e-3, s_pe[4] < 0.002)
+```
+
+| Medio | Pendiente | Error estándar | $t$ | p-valor |
+|:--|--:|--:|--:|--:|
+| TV | `r num(s_tv[1], 4)` | `r num(s_tv[2], 4)` | `r num(s_tv[3])` | < 0,0001 |
+| Radio | `r num(s_ra[1], 4)` | `r num(s_ra[2], 4)` | `r num(s_ra[3])` | < 0,0001 |
+| Periódico | `r num(s_pe[1], 4)` | `r num(s_pe[2], 4)` | `r num(s_pe[3])` | `r num(s_pe[4], 4)` |
+
+Las tres pendientes son significativas. Pero este camino tiene dos problemas:
+
+1. **No da una única predicción.** Si conocemos la inversión en los tres medios, tenemos tres modelos que dan tres respuestas distintas.
+2. **Cada modelo ignora a los otros dos medios.** Si las inversiones están relacionadas entre sí, una variable puede llevarse el mérito de otra.
+
+La solución es incluir las tres variables en un mismo modelo.
+
+## El modelo
+
+::: {.concepto data-latex=""}
+El **modelo de regresión lineal múltiple** con $p$ variables explicativas es:
+
+$$
+y_i = \beta_0 + \beta_1x_{i1} + \beta_2x_{i2} + \dots + \beta_px_{ip} + \varepsilon_i, \qquad i = 1, \dots, n
+$$
+
+donde:
+
+- $y_i$ es el valor de la respuesta para la unidad $i$;
+- $x_{ij}$ es el valor de la $j$-ésima variable explicativa para la unidad $i$;
+- $\beta_0, \beta_1, \dots, \beta_p$ son los coeficientes de regresión, desconocidos;
+- $\varepsilon_i$ es el error aleatorio.
+:::
+
+Los supuestos sobre los errores son los mismos que en la regresión simple: media cero, variancia constante $\sigma^2$ y no correlación. Para hacer inferencia agregamos la normalidad, y los resumimos en $\varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)$.
+
+::: {.ejemplo data-latex=""}
+Para las ventas planteamos:
+
+$$
+\text{ventas}_i = \beta_0 + \beta_1\,\text{tv}_i + \beta_2\,\text{radio}_i + \beta_3\,\text{periodico}_i + \varepsilon_i
+$$
+
+con $i = 1, \dots, 200$ y $\varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)$. Acá $n = 200$ y $p = 3$.
+:::
+
+### ¿Qué significa cada coeficiente?
+
+- $\beta_0$ es el valor medio de $Y$ cuando **todas** las explicativas valen 0.
+- $\beta_j$ es el cambio en el valor medio de $Y$ cuando $X_j$ aumenta en una unidad y **las demás explicativas se mantienen constantes**.
+
+La frase "manteniendo constantes las demás" es la gran diferencia con la regresión simple. Por eso a los $\beta_j$ también se los llama **coeficientes parciales**.
+
+### Notación matricial {#sec-rlm-matricial}
+
+Escribir $n$ ecuaciones con $p + 1$ coeficientes es incómodo. Con matrices, el modelo entero entra en una línea:
+
+$$
+\mathbf{y} = \mathbf{X}\boldsymbol\beta + \boldsymbol\varepsilon
+$$
+
+$$
+\begin{bmatrix} y_1 \\ y_2 \\ \vdots \\ y_n \end{bmatrix}
+=
+\begin{bmatrix}
+1 & x_{11} & \cdots & x_{1p} \\
+1 & x_{21} & \cdots & x_{2p} \\
+\vdots & \vdots & \ddots & \vdots \\
+1 & x_{n1} & \cdots & x_{np}
+\end{bmatrix}
+\begin{bmatrix} \beta_0 \\ \beta_1 \\ \vdots \\ \beta_p \end{bmatrix}
++
+\begin{bmatrix} \varepsilon_1 \\ \varepsilon_2 \\ \vdots \\ \varepsilon_n \end{bmatrix}
+$$
+
+| Elemento | Dimensión | En el ejemplo |
+|:--|:--:|:--:|
+| $\mathbf{y}$, vector de respuestas | $n \times 1$ | $200 \times 1$ |
+| $\mathbf{X}$, matriz de diseño | $n \times (p+1)$ | $200 \times 4$ |
+| $\boldsymbol\beta$, vector de coeficientes | $(p+1) \times 1$ | $4 \times 1$ |
+| $\boldsymbol\varepsilon$, vector de errores | $n \times 1$ | $200 \times 1$ |
+
+La columna de unos de $\mathbf{X}$ corresponde a la ordenada al origen: es lo que multiplica a $\beta_0$ en cada ecuación.
+
+## Estimación
+
+El criterio no cambia: elegimos los coeficientes que minimizan la suma de los residuos al cuadrado.
+
+$$
+Q(\beta_0, \dots, \beta_p) = \sum_{i=1}^{n}(y_i - \beta_0 - \beta_1x_{i1} - \dots - \beta_px_{ip})^2
+$$
+
+Lo que cambia es la geometría. Con una explicativa ajustábamos una recta; con dos, ajustamos un **plano**, como el de la @fig-plano. Con más de dos se habla de un **hiperplano**: ya no lo podemos dibujar, pero las cuentas son las mismas.
+
+```{r}
+#| echo: false
+#| label: fig-plano
+#| fig-cap: "Plano de regresión estimado para las ventas según la inversión en TV y en radio. Los residuos son las distancias verticales entre los puntos y el plano (para que se vea mejor, solo se muestran 60 mercados)."
+#| fig-width: 7
+#| fig-height: 5
+m2 <- lm(ventas ~ tv + radio, data = publicidad)
+gx <- seq(0, 300, length.out = 13); gy <- seq(0, 50, length.out = 11)
+gz <- outer(gx, gy, function(a, b) predict(m2, data.frame(tv = a, radio = b)))
+par(mar = c(1, 1, 0, 0))
+pm <- persp(gx, gy, gz, theta = -35, phi = 18, zlim = c(0, 28), r = 4,
+            col = adjustcolor(celeste, 0.25), border = adjustcolor(azul, 0.35),
+            xlab = "TV", ylab = "Radio", zlab = "Ventas", ticktype = "detailed", cex.axis = 0.7)
+set.seed(2027)
+s <- publicidad[sample(200, 60), ]; aj <- predict(m2, s)
+a <- trans3d(s$tv, s$radio, s$ventas, pm); b <- trans3d(s$tv, s$radio, aj, pm)
+segments(a$x, a$y, b$x, b$y, col = naranja, lwd = 1.5)
+points(a, pch = 19, cex = 0.7, col = azul)
+```
+
+La solución tiene una expresión compacta:
+
+$$
+\hat{\boldsymbol\beta} = (\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{y}
+$$
+
+En el @sec-apendice-mc está la demostración, primero para la regresión simple y después para este caso.
+
+### En R
+
+Usamos `lm()` como siempre y separamos las explicativas con `+`:
+
+```{r}
+modelo <- lm(ventas ~ tv + radio + periodico, data = publicidad)
+summary(modelo)
+```
+
+```{r}
+#| include: false
+co <- coef(summary(modelo)); b <- co[, 1]
+stopifnot(co["periodico", 4] > 0.8, co["radio", 4] < 1e-4, b["periodico"] < 0)
+R <- cor(publicidad)
+```
+
+El modelo estimado es:
+
+$$
+\widehat{\text{ventas}} = `r numm(b[1], 3)` + `r numm(b[2], 3)`\,\text{tv} + `r numm(b[3], 3)`\,\text{radio} - `r numm(-b[4], 3)`\,\text{periodico}
+$$
+
+::: {.comentario data-latex=""}
+Podemos comprobar la fórmula matricial. `model.matrix()` devuelve la matriz $\mathbf{X}$, `t()` traspone, `%*%` multiplica matrices y `solve()` calcula la inversa:
+
+```{r}
+X <- model.matrix(modelo)
+y <- publicidad$ventas
+
+dim(X)
+solve(t(X) %*% X) %*% t(X) %*% y
+```
+:::
+
+### Interpretación
+
+::: {.ejemplo data-latex=""}
+- **TV**: por cada mil dólares adicionales de inversión en TV, las ventas promedio estimadas aumentan en `r num(1000 * b[2], 0)` unidades, **manteniendo constante la inversión en radio y en periódico**.
+- **Radio**: por cada mil dólares adicionales de inversión en radio, las ventas promedio estimadas aumentan en `r num(1000 * b[3], 0)` unidades, manteniendo constante la inversión en TV y en periódico.
+- **Periódico**: la estimación es prácticamente cero (una unidad menos cada mil dólares) y, como veremos enseguida, no es significativa.
+- **Ordenada al origen**: si no se invierte en ninguno de los tres medios, las ventas promedio estimadas son de `r num(1000 * b[1], 0)` unidades.
+:::
+
+::: {.info data-latex=""}
+No se pueden comparar los coeficientes entre sí sin mirar las **unidades**. Acá las tres inversiones están en miles de dólares, y por eso es válido decir que el efecto estimado de la radio es mayor que el de la TV. Si una variable estuviera en dólares y la otra en años, la comparación no tendría sentido.
+:::
+
+## ¿Qué pasó con el periódico?
+
+En la regresión simple, el periódico tenía una pendiente positiva y significativa. En la múltiple desapareció:
+
+| Medio | Regresión simple | Regresión múltiple |
+|:--|--:|--:|
+| TV | `r num(s_tv[1], 3)` | `r num(b[2], 3)` |
+| Radio | `r num(s_ra[1], 3)` | `r num(b[3], 3)` |
+| Periódico | `r num(s_pe[1], 3)` | `r num(b[4], 3)` |
+
+¿Es una contradicción? No. La clave está en las correlaciones:
+
+```{r}
+round(cor(publicidad), 2)
+```
+
+La inversión en radio y la inversión en periódico tienen una correlación de `r num(R["radio", "periodico"])`: en los mercados donde se invierte más en radio, también se tiende a invertir más en periódico. Entonces:
+
+1. la radio está asociada con mayores ventas;
+2. donde hay más radio, suele haber más periódico;
+3. si miramos solo el periódico, lo vemos asociado con mayores ventas, aunque no aporte nada por su cuenta.
+
+En la regresión simple, el periódico se lleva el mérito de la radio. En la múltiple comparamos mercados con la **misma** inversión en TV y en radio, y ahí invertir más en periódico no se asocia con mayores ventas.
+
+::: {.ejemplo data-latex=""}
+Pasa lo mismo en situaciones cotidianas. Si analizamos muchos incendios, vamos a ver que cuantos más bomberos intervienen, mayores son los daños. ¿Conviene mandar menos bomberos? Claro que no: los incendios más grandes necesitan más bomberos y además causan más daño. En un modelo que incluya el **tamaño del incendio**, esperamos que esa asociación desaparezca o incluso se invierta.
+:::
+
+::: {.comentario data-latex=""}
+**¿Qué quiere decir "manteniendo constantes las demás"?** Hay una forma de verlo con los datos. Tomamos la parte del periódico que **no** se explica por la TV y la radio, que son los residuos de esta regresión, y la usamos como única explicativa:
+
+```{r}
+solo_periodico <- residuals(lm(periodico ~ tv + radio, data = publicidad))
+coef(lm(publicidad$ventas ~ solo_periodico))[2]
+```
+
+Es exactamente el coeficiente del periódico en la regresión múltiple. Cada coeficiente mide lo que aporta la parte de esa variable que las otras no contienen.
+:::
+
+```{r}
+#| include: false
+stopifnot(all.equal(unname(coef(lm(publicidad$ventas ~ solo_periodico))[2]), unname(b[4])))
+```
+
+::: {.info data-latex=""}
+Las dos regresiones son correctas, pero responden preguntas distintas. La simple dice cómo cambian las ventas promedio entre mercados con distinta inversión en periódico. La múltiple dice cómo cambian entre mercados que solo difieren en esa inversión. Ninguna de las dos demuestra **causalidad**, porque los datos son observacionales.
+:::
+
+## Estimación de la variancia
+
+Como ahora estimamos $p + 1$ coeficientes, quedan $n - p - 1$ grados de libertad:
+
+$$
+\hat\sigma^2 = \frac{SCE}{n-p-1}
+\qquad\qquad
+EER = \sqrt{\frac{SCE}{n-p-1}}
+$$
+
+Con $p = 1$ volvemos al $n - 2$ de la regresión simple.
+
+```{r}
+SCE <- sum(residuals(modelo)^2)
+sqrt(SCE / (200 - 3 - 1))
+sigma(modelo)
+```
+
+El error estándar residual bajó de `r num(sigma(m_tv))`, con la TV sola, a `r num(sigma(modelo))` miles de unidades. En el próximo capítulo vemos cómo decidir qué variables aportan realmente y qué tan bueno es el modelo.

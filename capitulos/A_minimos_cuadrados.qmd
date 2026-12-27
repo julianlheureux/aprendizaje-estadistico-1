@@ -1,0 +1,268 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/estilo.R")
+```
+
+# Mínimos cuadrados, paso a paso {#sec-apendice-mc}
+
+::: {.presentacion-capitulo data-latex=""}
+En el @sec-rls-estimacion usamos las fórmulas de $\hat\beta_0$ y $\hat\beta_1$ sin demostrarlas. En este apéndice las deducimos sin saltear pasos, comprobamos que efectivamente dan un mínimo y vemos qué propiedades de los residuos se desprenden de la demostración. Al final extendemos la idea a la regresión múltiple.
+:::
+
+## Qué queremos demostrar
+
+Tenemos $n$ pares de valores $(x_1, y_1), \dots, (x_n, y_n)$, donde no todos los $x_i$ son iguales. Buscamos los valores de $\beta_0$ y $\beta_1$ que hacen mínima la suma de cuadrados
+
+$$
+Q(\beta_0, \beta_1) = \sum_{i=1}^{n}(y_i - \beta_0 - \beta_1 x_i)^2
+$$
+
+y queremos llegar a que son:
+
+$$
+\hat\beta_1 = \frac{\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})}{\sum_{i=1}^{n}(x_i-\bar{x})^2}
+\qquad\qquad
+\hat\beta_0 = \bar{y} - \hat\beta_1\bar{x}
+$$
+
+::: {.info data-latex=""}
+En esta demostración los datos $x_i$ e $y_i$ son números conocidos. Las **variables** de la función $Q$ son $\beta_0$ y $\beta_1$, y respecto de ellas derivamos.
+:::
+
+## Tres igualdades que vamos a usar
+
+Recordemos que $\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i$, y por lo tanto $\sum_{i=1}^{n} x_i = n\bar{x}$. Lo mismo vale para $y$.
+
+**Igualdad 1.** Los desvíos respecto de la media suman cero:
+
+$$
+\sum_{i=1}^{n}(x_i-\bar{x}) = \sum_{i=1}^{n}x_i - n\bar{x} = n\bar{x} - n\bar{x} = 0
+$$
+
+**Igualdad 2.** El numerador de $\hat\beta_1$ se puede escribir de otra forma. Distribuimos el producto y separamos la suma:
+
+$$
+\begin{aligned}
+\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})
+&= \sum_{i=1}^{n}x_iy_i - \bar{y}\sum_{i=1}^{n}x_i - \bar{x}\sum_{i=1}^{n}y_i + n\bar{x}\bar{y} \\
+&= \sum_{i=1}^{n}x_iy_i - n\bar{x}\bar{y} - n\bar{x}\bar{y} + n\bar{x}\bar{y} \\
+&= \sum_{i=1}^{n}x_iy_i - n\bar{x}\bar{y}
+\end{aligned}
+$$
+
+**Igualdad 3.** Es el caso particular de la anterior en que $y_i = x_i$:
+
+$$
+\sum_{i=1}^{n}(x_i-\bar{x})^2 = \sum_{i=1}^{n}x_i^2 - n\bar{x}^2
+$$
+
+## La demostración
+
+### Paso 1: derivar respecto de la ordenada al origen {.unnumbered}
+
+La derivada de una suma es la suma de las derivadas. En cada término aplicamos la regla de la cadena: bajamos el exponente 2 y multiplicamos por la derivada de lo que está dentro del paréntesis, que respecto de $\beta_0$ es $-1$.
+
+$$
+\frac{\partial Q}{\partial \beta_0} = \sum_{i=1}^{n}2(y_i-\beta_0-\beta_1x_i)(-1) = -2\sum_{i=1}^{n}(y_i-\beta_0-\beta_1x_i)
+$$
+
+### Paso 2: derivar respecto de la pendiente {.unnumbered}
+
+Es igual, pero ahora la derivada de lo que está dentro del paréntesis es $-x_i$:
+
+$$
+\frac{\partial Q}{\partial \beta_1} = \sum_{i=1}^{n}2(y_i-\beta_0-\beta_1x_i)(-x_i) = -2\sum_{i=1}^{n}x_i(y_i-\beta_0-\beta_1x_i)
+$$
+
+### Paso 3: igualar a cero {.unnumbered}
+
+En el mínimo las dos derivadas valen cero. Llamamos $\hat\beta_0$ y $\hat\beta_1$ a los valores que lo cumplen y dividimos ambas ecuaciones por $-2$. Obtenemos las **ecuaciones normales**:
+
+$$
+\sum_{i=1}^{n}(y_i-\hat\beta_0-\hat\beta_1x_i) = 0
+$$ {#eq-normal-1}
+
+$$
+\sum_{i=1}^{n}x_i(y_i-\hat\beta_0-\hat\beta_1x_i) = 0
+$$ {#eq-normal-2}
+
+Es un sistema de dos ecuaciones con dos incógnitas.
+
+### Paso 4: despejar la ordenada de la primera ecuación {.unnumbered}
+
+Separamos la suma de la @eq-normal-1. Como $\hat\beta_0$ no depende de $i$, sumarlo $n$ veces da $n\hat\beta_0$:
+
+$$
+\sum_{i=1}^{n}y_i - n\hat\beta_0 - \hat\beta_1\sum_{i=1}^{n}x_i = 0
+$$
+
+Reemplazamos las sumas por $n\bar{y}$ y $n\bar{x}$, y dividimos todo por $n$:
+
+$$
+n\bar{y} - n\hat\beta_0 - \hat\beta_1n\bar{x} = 0
+\quad\Rightarrow\quad
+\bar{y} - \hat\beta_0 - \hat\beta_1\bar{x} = 0
+$$
+
+Despejando:
+
+$$
+\boxed{\hat\beta_0 = \bar{y} - \hat\beta_1\bar{x}}
+$$
+
+### Paso 5: reemplazar en la segunda ecuación {.unnumbered}
+
+Distribuimos $x_i$ en la @eq-normal-2 y separamos la suma:
+
+$$
+\sum_{i=1}^{n}x_iy_i - \hat\beta_0\sum_{i=1}^{n}x_i - \hat\beta_1\sum_{i=1}^{n}x_i^2 = 0
+$$
+
+Reemplazamos $\hat\beta_0$ por la expresión del paso 4, y $\sum x_i$ por $n\bar{x}$:
+
+$$
+\sum_{i=1}^{n}x_iy_i - (\bar{y}-\hat\beta_1\bar{x})\,n\bar{x} - \hat\beta_1\sum_{i=1}^{n}x_i^2 = 0
+$$
+
+Distribuimos:
+
+$$
+\sum_{i=1}^{n}x_iy_i - n\bar{x}\bar{y} + \hat\beta_1n\bar{x}^2 - \hat\beta_1\sum_{i=1}^{n}x_i^2 = 0
+$$
+
+### Paso 6: despejar la pendiente {.unnumbered}
+
+Pasamos los términos con $\hat\beta_1$ al otro lado y sacamos factor común:
+
+$$
+\sum_{i=1}^{n}x_iy_i - n\bar{x}\bar{y} = \hat\beta_1\left(\sum_{i=1}^{n}x_i^2 - n\bar{x}^2\right)
+$$
+
+Entonces:
+
+$$
+\hat\beta_1 = \frac{\sum_{i=1}^{n}x_iy_i - n\bar{x}\bar{y}}{\sum_{i=1}^{n}x_i^2 - n\bar{x}^2}
+$$
+
+El numerador es la igualdad 2 y el denominador, la igualdad 3. Reemplazando llegamos a lo que queríamos:
+
+$$
+\boxed{\hat\beta_1 = \frac{\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})}{\sum_{i=1}^{n}(x_i-\bar{x})^2}}
+$$
+
+Podemos dividir porque el denominador es positivo: solo valdría cero si todos los $x_i$ fueran iguales. Tiene sentido que en ese caso no haya solución única, porque con un único valor de $x$ no se puede saber cómo cambia $Y$ cuando $x$ cambia.
+
+### Paso 7: comprobar que es un mínimo {.unnumbered}
+
+Que las derivadas valgan cero no alcanza: podría tratarse de un máximo o de un punto de ensilladura. Calculamos las derivadas segundas:
+
+$$
+\frac{\partial^2 Q}{\partial \beta_0^2} = 2n
+\qquad
+\frac{\partial^2 Q}{\partial \beta_1^2} = 2\sum_{i=1}^{n}x_i^2
+\qquad
+\frac{\partial^2 Q}{\partial \beta_0\,\partial \beta_1} = 2\sum_{i=1}^{n}x_i = 2n\bar{x}
+$$
+
+El determinante de la matriz de derivadas segundas (el *hessiano*) es:
+
+$$
+(2n)\left(2\sum_{i=1}^{n}x_i^2\right) - (2n\bar{x})^2 = 4n\left(\sum_{i=1}^{n}x_i^2 - n\bar{x}^2\right) = 4n\sum_{i=1}^{n}(x_i-\bar{x})^2 > 0
+$$
+
+Como el determinante y la primera derivada segunda, $2n$, son positivos, el punto es un **mínimo**. Y como estas derivadas no dependen de $\beta_0$ ni de $\beta_1$, la función es convexa en todas partes: el mínimo es único y global. $\blacksquare$
+
+## Comprobación con números
+
+```{r}
+#| include: false
+x <- c(28, 33, 35, 39, 40); y <- c(19.7, 21.9, 17, 14.9, 12.4)
+num1 <- sum(x * y) - 5 * mean(x) * mean(y); den1 <- sum(x^2) - 5 * mean(x)^2
+b1 <- num1 / den1; b0 <- mean(y) - b1 * mean(x)
+stopifnot(all.equal(unname(coef(lm(y ~ x))), c(b0, b1)), sum(x) == 175, sum(x^2) == 6219)
+```
+
+::: {.ejemplo data-latex=""}
+Volvamos a las 5 localidades del ejemplo del @sec-rls-estimacion. Usamos la expresión del paso 6, que solo necesita sumas:
+
+$$
+\sum x_i = 175 \qquad \sum y_i = 85{,}9 \qquad \sum x_iy_i = `r numm(sum(x * y), 1)` \qquad \sum x_i^2 = 6219
+$$
+
+$$
+\hat\beta_1 = \frac{`r numm(sum(x * y), 1)` - 5\cdot 35\cdot 17{,}18}{6219 - 5\cdot 35^2} = \frac{`r numm(num1, 1)`}{`r num(den1, 0)`} \approx `r numm(b1, 3)`
+$$
+
+$$
+\hat\beta_0 = 17{,}18 - (`r numm(b1, 3)`)\cdot 35 \approx `r numm(b0)`
+$$
+
+Son los mismos valores que habíamos obtenido con los desvíos.
+:::
+
+También podemos pedirle a R que busque el mínimo de $Q$ probando valores, sin usar nuestras fórmulas:
+
+```{r}
+x <- c(28, 33, 35, 39, 40)
+y <- c(19.7, 21.9, 17, 14.9, 12.4)
+
+Q <- function(beta) sum((y - beta[1] - beta[2] * x)^2)
+
+optim(c(0, 0), Q, method = "BFGS")$par
+coef(lm(y ~ x))
+```
+
+## Qué se desprende de la demostración
+
+Las ecuaciones normales dicen mucho sobre los residuos $e_i = y_i - \hat\beta_0 - \hat\beta_1x_i$.
+
+1. **Los residuos suman cero**: $\sum e_i = 0$. Es la @eq-normal-1.
+2. **La suma de los productos entre los residuos y $x$ es cero**: $\sum x_ie_i = 0$. Es la @eq-normal-2. Junto con la anterior, implica que los residuos no están correlacionados con la explicativa.
+3. **La recta pasa por $(\bar{x}, \bar{y})$**: si evaluamos la recta en $\bar{x}$, el paso 4 da $\hat\beta_0 + \hat\beta_1\bar{x} = \bar{y}$.
+4. **Los valores ajustados tienen la misma media que los observados**, porque su diferencia son los residuos, que suman cero.
+
+### Por qué SCT = SCR + SCE {.unnumbered}
+
+En el @sec-rls-inferencia dijimos que, al descomponer la variabilidad, los productos cruzados se anulan. Ahora podemos justificarlo. Partimos de $y_i - \bar{y} = (\hat{y}_i - \bar{y}) + e_i$, elevamos al cuadrado y sumamos:
+
+$$
+\sum_{i=1}^{n}(y_i-\bar{y})^2 = \sum_{i=1}^{n}(\hat{y}_i-\bar{y})^2 + \sum_{i=1}^{n}e_i^2 + 2\sum_{i=1}^{n}(\hat{y}_i-\bar{y})e_i
+$$
+
+El último término es cero. Para verlo, reemplazamos $\hat{y}_i = \hat\beta_0 + \hat\beta_1x_i$:
+
+$$
+\sum_{i=1}^{n}(\hat{y}_i-\bar{y})e_i = (\hat\beta_0-\bar{y})\underbrace{\sum_{i=1}^{n}e_i}_{0} + \hat\beta_1\underbrace{\sum_{i=1}^{n}x_ie_i}_{0} = 0
+$$
+
+## El caso múltiple
+
+Con $p$ variables explicativas se puede hacer lo mismo: derivar respecto de cada uno de los $p+1$ coeficientes e igualar a cero. Con la notación matricial de la @sec-rlm-matricial lo escribimos de una sola vez. La función a minimizar es:
+
+$$
+Q(\boldsymbol\beta) = (\mathbf{y}-\mathbf{X}\boldsymbol\beta)^\top(\mathbf{y}-\mathbf{X}\boldsymbol\beta) = \mathbf{y}^\top\mathbf{y} - 2\boldsymbol\beta^\top\mathbf{X}^\top\mathbf{y} + \boldsymbol\beta^\top\mathbf{X}^\top\mathbf{X}\boldsymbol\beta
+$$
+
+Los dos productos cruzados se juntaron porque $\mathbf{y}^\top\mathbf{X}\boldsymbol\beta$ es un número, y por lo tanto es igual a su traspuesto. Derivamos respecto del vector $\boldsymbol\beta$ e igualamos a cero:
+
+$$
+\frac{\partial Q}{\partial \boldsymbol\beta} = -2\mathbf{X}^\top\mathbf{y} + 2\mathbf{X}^\top\mathbf{X}\hat{\boldsymbol\beta} = \mathbf{0}
+\quad\Rightarrow\quad
+\mathbf{X}^\top\mathbf{X}\hat{\boldsymbol\beta} = \mathbf{X}^\top\mathbf{y}
+$$
+
+Si $\mathbf{X}^\top\mathbf{X}$ tiene inversa, multiplicamos por ella a ambos lados:
+
+$$
+\boxed{\hat{\boldsymbol\beta} = (\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{y}}
+$$
+
+La inversa existe cuando ninguna columna de $\mathbf{X}$ es combinación lineal exacta de las otras. Es la versión general de la condición que pedimos en el paso 6. En ese caso, la matriz de derivadas segundas, $2\mathbf{X}^\top\mathbf{X}$, es definida positiva y el punto es el único mínimo.
+
+::: {.ejercicio data-latex=""}
+Con una sola explicativa, la matriz $\mathbf{X}$ tiene una columna de unos y otra con los valores $x_i$. Escribí $\mathbf{X}^\top\mathbf{X}$ y $\mathbf{X}^\top\mathbf{y}$, y comprobá que $\mathbf{X}^\top\mathbf{X}\hat{\boldsymbol\beta} = \mathbf{X}^\top\mathbf{y}$ son las dos ecuaciones normales del paso 3.
+:::

@@ -95,7 +95,7 @@ $$
 \frac{\partial Q}{\partial \beta_1} = -2\sum_{i=1}^{n}x_i(y_i - \hat\beta_0 - \hat\beta_1 x_i) = 0
 $$
 
-De la primera se despeja $\hat\beta_0 = \bar{y} - \hat\beta_1\bar{x}$. Reemplazando en la segunda y operando se llega a la expresión de $\hat\beta_1$.
+De la primera se despeja $\hat\beta_0 = \bar{y} - \hat\beta_1\bar{x}$. Reemplazando en la segunda y operando se llega a la expresión de $\hat\beta_1$. En el @sec-apendice-mc está la demostración completa, paso a paso.
 
 La primera ecuación dice, además, que los residuos siempre **suman cero**. Y de la fórmula de $\hat\beta_0$ se deduce que la recta estimada siempre pasa por el punto $(\bar{x}, \bar{y})$.
 :::

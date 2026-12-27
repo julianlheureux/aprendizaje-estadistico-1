@@ -1,0 +1,108 @@
+---
+number-sections: false
+---
+
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+library(webexercises)
+```
+
+# Autoevaluación: Regresión lineal múltiple
+
+::: {.info data-latex=""}
+Intentá responder sin volver a los capítulos ni usar R. En la versión web, cada respuesta se marca en el momento y podés desplegar una explicación.
+:::
+
+Las preguntas 1 a 4 usan este modelo, estimado con datos de 54 departamentos en alquiler. El precio está en miles de pesos, la superficie en m² y la distancia al centro en cuadras:
+
+$$
+\widehat{\text{precio}} = 100 + 6\,\text{superficie} - 4\,\text{distancia} + 20\,\text{dormitorios}
+$$
+
+## Pregunta 1
+
+Completar:
+
+- El modelo tiene $p$ = `r fitb(3)` variables explicativas.
+- La matriz $\mathbf{X}$ tiene `r fitb(54)` filas y `r fitb(4)` columnas.
+- La suma de cuadrados del error tiene `r fitb(50)` grados de libertad.
+
+`r hide("Explicación")`
+La matriz $\mathbf{X}$ tiene una columna por cada explicativa, más la columna de unos. Los grados de libertad son $n - p - 1 = 54 - 3 - 1 = 50$.
+`r unhide()`
+
+## Pregunta 2
+
+El precio medio estimado para los departamentos de 50 m², a 10 cuadras del centro y con 2 dormitorios es de `r fitb(400)` mil pesos.
+
+`r hide("Explicación")`
+$100 + 6 \cdot 50 - 4 \cdot 10 + 20 \cdot 2 = 400$.
+`r unhide()`
+
+## Pregunta 3
+
+¿Cuál es la interpretación correcta del coeficiente de la distancia?
+
+`r longmcq(c("Por cada cuadra más de distancia al centro, el precio de todos los departamentos baja exactamente 4 mil pesos.", "Por cada cuadra más de distancia al centro, el precio medio estimado baja 4 mil pesos, sin importar cómo cambien las otras variables.", answer = "Por cada cuadra más de distancia al centro, el precio medio estimado baja 4 mil pesos, manteniendo constantes la superficie y los dormitorios.", "La correlación entre la distancia y el precio es -4."))`
+
+`r hide("Explicación")`
+Cada coeficiente indica el cambio en la respuesta **media** cuando esa variable aumenta una unidad y las demás se mantienen constantes.
+`r unhide()`
+
+## Pregunta 4
+
+El p-valor del coeficiente de `dormitorios` es 0,41. Con un nivel de significación del 5%, ¿qué se concluye?
+
+`r longmcq(c("Los dormitorios no tienen ninguna relación con el precio.", answer = "No hay evidencia de que los dormitorios aporten información si la superficie y la distancia ya están en el modelo.", "El modelo completo no sirve.", "En una regresión simple, los dormitorios tampoco serían significativos."))`
+
+`r hide("Explicación")`
+La prueba $t$ es **parcial**: mide el aporte de la variable en presencia de las otras. Los dormitorios suelen estar relacionados con la superficie, así que en una regresión simple podrían resultar significativos.
+`r unhide()`
+
+## Pregunta 5
+
+En el test de regresión se rechaza $H_0$. Entonces, todos los coeficientes $\beta_1, \dots, \beta_p$ son distintos de cero.
+
+`r mcq(c("Verdadero", answer = "Falso"))`
+
+`r hide("Explicación")`
+La hipótesis alternativa dice que **al menos uno** es distinto de cero.
+`r unhide()`
+
+## Pregunta 6
+
+Se agrega a un modelo una variable que no tiene nada que ver con la respuesta. Completar:
+
+- El $R^2$ `r mcq(c(answer = "no puede bajar", "siempre baja"))`.
+- El $R^2$ ajustado `r mcq(c("no puede bajar", answer = "puede bajar"))`.
+- La suma de cuadrados del error `r mcq(c(answer = "no puede aumentar", "siempre aumenta"))`.
+
+`r hide("Explicación")`
+Con una variable más, mínimos cuadrados siempre puede ajustar igual o mejor, así que $SCE$ no aumenta y el $R^2$ no baja. El $R^2$ ajustado, en cambio, tiene en cuenta el grado de libertad que se pierde.
+`r unhide()`
+
+## Pregunta 7
+
+Para probar si 2 variables aportan algo a un modelo se obtuvo $SCE_R = 130$ (modelo reducido) y $SCE_C = 100$ (modelo completo). El modelo completo tiene 50 grados de libertad del error. La estadística del test F parcial vale `r fitb(c("7.5", "7,5"))`.
+
+`r hide("Explicación")`
+$$
+F = \frac{(130 - 100)/2}{100/50} = \frac{15}{2} = 7{,}5
+$$
+`r unhide()`
+
+## Pregunta 8
+
+El rendimiento de un cultivo se modela con $\hat{y} = 20 + 3\,\text{riego} + 2\,\text{fertilizante} + 0{,}5\,\text{riego}\cdot\text{fertilizante}$. Completar:
+
+- Si no se fertiliza, por cada unidad más de riego el rendimiento medio estimado aumenta en `r fitb(3)`.
+- Si se aplican 4 unidades de fertilizante, por cada unidad más de riego aumenta en `r fitb(5)`.
+- El efecto del riego es `r mcq(c(answer = "mayor", "menor", "igual"))` cuanto más se fertiliza.
+
+`r hide("Explicación")`
+La pendiente del riego es $3 + 0{,}5 \cdot \text{fertilizante}$. Con fertilizante igual a 0 vale 3, y con 4 vale $3 + 2 = 5$.
+`r unhide()`

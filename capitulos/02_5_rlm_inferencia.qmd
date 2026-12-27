@@ -1,0 +1,318 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/estilo.R")
+```
+
+# Regresión lineal múltiple: inferencia y predicción {#sec-rlm-inferencia}
+
+::: {.presentacion-capitulo data-latex=""}
+Ya tenemos el modelo estimado. En este capítulo vemos cómo probar si las explicativas son útiles, todas juntas, de a una o por grupos, cómo comparar modelos con distinta cantidad de variables y cómo usar el modelo para estimar y predecir.
+:::
+
+Una vez ajustado el modelo, hay cuatro preguntas que siempre conviene hacerse:
+
+1. ¿**Al menos una** de las explicativas es útil para explicar la respuesta?
+2. ¿Ayudan **todas**, o solo algunas?
+3. ¿Qué tan **bien** se ajusta el modelo a los datos?
+4. Dados ciertos valores de las explicativas, ¿qué valor predecimos y con qué **precisión**?
+
+Las respondemos en orden, con los datos de publicidad:
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+publicidad <- read.csv("datos/Advertising.csv") |>
+  select(tv = TV, radio, periodico = newspaper, ventas = sales)
+
+modelo <- lm(ventas ~ tv + radio + periodico, data = publicidad)
+```
+
+```{r}
+#| include: false
+s <- summary(modelo); co <- s$coefficients; ic <- confint(modelo)
+n <- nrow(publicidad); p <- 3
+SCTv <- sum((publicidad$ventas - mean(publicidad$ventas))^2)
+SCEv <- sum(residuals(modelo)^2); SCRv <- SCTv - SCEv
+Fv <- (SCRv / p) / (SCEv / (n - p - 1)); Fc <- qf(.95, p, n - p - 1)
+stopifnot(all.equal(Fv, unname(s$fstatistic[1])), Fv > Fc, n == 200)
+```
+
+## ¿Al menos una explicativa es útil? {#sec-test-regresion}
+
+Si ninguna variable sirviera, todas las pendientes serían cero. Eso plantea el **test de regresión**:
+
+$$
+H_0)\ \beta_1 = \beta_2 = \dots = \beta_p = 0
+$$
+$$
+H_1)\ \text{al menos un } \beta_j \neq 0, \quad j = 1, \dots, p
+$$
+
+La ordenada al origen no participa: que las ventas promedio no sean cero no dice nada sobre la utilidad de las explicativas.
+
+La variabilidad se descompone igual que antes, $SCT = SCR + SCE$. Solo cambian los grados de libertad:
+
+| Fuente de variación | Suma de cuadrados | Grados de libertad | Cuadrado medio | $F$ |
+|:--|:--:|:--:|:--:|:--:|
+| Regresión | $SCR$ | $p$ | $CMR = SCR/p$ | $CMR/CME$ |
+| Error | $SCE$ | $n-p-1$ | $CME = SCE/(n-p-1)$ | |
+| Total | $SCT$ | $n-1$ | | |
+
+::: {.concepto data-latex=""}
+La estadística del test de regresión es:
+
+$$
+F = \frac{CMR}{CME} = \frac{SCR/p}{SCE/(n-p-1)} \sim F_{p,\,n-p-1} \quad \text{bajo } H_0
+$$
+
+Rechazamos $H_0$ si $F_{obs} > F_{p,\,n-p-1;\,1-\alpha}$ o si el p-valor es menor que $\alpha$.
+:::
+
+¿Por qué funciona? Si se cumplen los supuestos, $E(CME) = \sigma^2$ siempre. En cambio, $E(CMR) = \sigma^2$ solo cuando $H_0$ es cierta; si no lo es, $E(CMR)$ es mayor que $\sigma^2$. Entonces, valores de $F$ cercanos a 1 son compatibles con $H_0$, y valores mucho mayores son evidencia en su contra.
+
+::: {.ejemplo data-latex=""}
+Calculamos las sumas de cuadrados y la estadística:
+
+```{r}
+n <- nrow(publicidad)
+p <- 3
+
+SCT <- sum((publicidad$ventas - mean(publicidad$ventas))^2)
+SCE <- sum(residuals(modelo)^2)
+SCR <- SCT - SCE
+
+F_obs <- (SCR / p) / (SCE / (n - p - 1))
+c(SCR = SCR, SCE = SCE, SCT = SCT, F_obs = F_obs)
+
+qf(0.95, df1 = p, df2 = n - p - 1)
+```
+
+Como $F_{obs} = `r numm(Fv, 1)`$ es mucho mayor que $F_{3,\,196;\,0{,}95} = `r numm(Fc)`$, rechazamos $H_0$. Con un nivel de significación del 5%, hay evidencia de que al menos uno de los tres medios ayuda a explicar las ventas.
+:::
+
+No hace falta hacer las cuentas cada vez: la última línea de `summary(modelo)` muestra la estadística $F$, sus grados de libertad y el p-valor.
+
+::: {.info data-latex=""}
+**Cuidado con `anova(modelo)`.** Con varias explicativas, R no muestra una sola fila de regresión, sino una por variable. Son sumas de cuadrados **secuenciales**: cada una mide lo que agrega esa variable a las que están escritas *antes* en la fórmula, así que cambian si cambiamos el orden. Para obtener $SCR$ hay que sumarlas.
+
+```{r}
+anova(modelo)
+```
+:::
+
+### ¿Por qué no alcanza con mirar los p-valores individuales? {.unnumbered}
+
+Podría parecer que, si algún coeficiente tiene un p-valor chico, ya sabemos que alguna variable sirve. El problema es que hacemos muchas pruebas a la vez. Con un nivel del 5%, cada prueba tiene un 5% de probabilidad de rechazar $H_0$ aunque sea cierta. Con 20 variables inútiles y pruebas independientes, la probabilidad de que **al menos una** parezca significativa por azar es $1 - 0{,}95^{20} \approx `r numm(1 - .95^20)`$. El test $F$ hace una sola prueba y tiene en cuenta la cantidad de variables.
+
+## ¿Ayudan todas? Tests parciales
+
+Sabemos que alguna variable es útil. Para saber cuáles, probamos cada coeficiente por separado:
+
+$$
+H_0)\ \beta_j = 0 \qquad\qquad H_1)\ \beta_j \neq 0
+$$
+
+$$
+t = \frac{\hat\beta_j}{\widehat{SE}(\hat\beta_j)} \sim t_{n-p-1} \quad \text{bajo } H_0
+$$
+
+Es la prueba que aparece en cada fila de `summary()`. Lo que hay que cuidar es la pregunta que responde: ¿$X_j$ ayuda a explicar la respuesta **cuando las demás explicativas ya están en el modelo**?
+
+::: {.ejemplo data-latex=""}
+```{r}
+coef(summary(modelo))
+```
+
+Con $\alpha = 0{,}05$:
+
+- **TV y radio**: p-valores menores que $0{,}0001$. Cada una aporta información aunque las otras dos estén en el modelo.
+- **Periódico**: el p-valor es `r num(co["periodico", 4])`, así que no rechazamos $H_0$. No hay evidencia de que el periódico aporte información una vez que consideramos la TV y la radio.
+:::
+
+De la misma manera construimos intervalos de confianza para cada coeficiente, $\hat\beta_j \pm t_{n-p-1;\,1-\alpha/2}\,\widehat{SE}(\hat\beta_j)$:
+
+```{r}
+confint(modelo)
+```
+
+Con un 95% de confianza, por cada mil dólares adicionales en radio las ventas promedio aumentan entre `r num(1000 * ic["radio", 1], 0)` y `r num(1000 * ic["radio", 2], 0)` unidades, manteniendo constantes la TV y el periódico. El intervalo del periódico incluye al cero, en línea con la prueba.
+
+::: {.info data-latex=""}
+No rechazar $H_0$ no demuestra que el periódico no sirva **para nada**. Dice que, en este modelo y con estos datos, no encontramos evidencia de que agregue algo a lo que ya aportan las otras variables.
+:::
+
+### Probar varios coeficientes a la vez {#sec-f-parcial}
+
+A veces queremos saber si un **grupo** de variables aporta algo. Para eso comparamos dos modelos:
+
+- el **modelo completo**, con las $p$ explicativas;
+- el **modelo reducido**, sin las $q$ variables que ponemos a prueba.
+
+Si ordenamos las variables de modo que esas $q$ queden al final, las hipótesis son:
+
+$$
+H_0)\ \beta_{p-q+1} = \beta_{p-q+2} = \dots = \beta_p = 0
+$$
+$$
+H_1)\ \text{al menos uno de esos coeficientes es distinto de cero}
+$$
+
+Al sacar variables, la suma de cuadrados del error nunca baja. La pregunta es si sube **lo suficiente** como para lamentar haberlas sacado.
+
+::: {.concepto data-latex=""}
+El **test F parcial** compara la suma de cuadrados del error del modelo reducido, $SCE_R$, con la del completo, $SCE_C$:
+
+$$
+F = \frac{(SCE_R - SCE_C)/q}{SCE_C/(n-p-1)} \sim F_{q,\,n-p-1} \quad \text{bajo } H_0
+$$
+
+Rechazamos $H_0$ si $F_{obs} > F_{q,\,n-p-1;\,1-\alpha}$ o si el p-valor es menor que $\alpha$.
+:::
+
+```{r}
+#| include: false
+red <- lm(ventas ~ tv, data = publicidad); a1 <- anova(red, modelo)
+red2 <- lm(ventas ~ tv + radio, data = publicidad); a2 <- anova(red2, modelo)
+stopifnot(all.equal(a2$F[2], co["periodico", 3]^2), a1[["Pr(>F)"]][2] < 1e-4)
+```
+
+::: {.ejemplo data-latex=""}
+¿La radio y el periódico, en conjunto, agregan algo a la TV? Planteamos $H_0)\ \beta_2 = \beta_3 = 0$, con $q = 2$. En R ajustamos los dos modelos y los comparamos con `anova()`, primero el reducido:
+
+```{r}
+reducido <- lm(ventas ~ tv, data = publicidad)
+anova(reducido, modelo)
+```
+
+La columna `RSS` muestra las sumas de cuadrados del error. Entonces:
+
+$$
+F_{obs} = \frac{(`r numm(a1$RSS[1], 1)` - `r numm(a1$RSS[2], 1)`)/2}{`r numm(a1$RSS[2], 1)`/196} \approx `r numm(a1$F[2], 0)`
+$$
+
+El p-valor es menor que $0{,}0001$: rechazamos $H_0$. Al menos uno de los dos medios aporta información adicional a la de la TV.
+:::
+
+Cuando probamos **una sola** variable ($q = 1$), el test F parcial y la prueba $t$ coinciden: $F = t^2$, con el mismo p-valor. Lo comprobamos con el periódico:
+
+```{r}
+sin_periodico <- lm(ventas ~ tv + radio, data = publicidad)
+
+anova(sin_periodico, modelo)$F[2]
+coef(summary(modelo))["periodico", "t value"]^2
+```
+
+::: {.ejercicio data-latex=""}
+El test de regresión de la @sec-test-regresion es un caso particular del test F parcial. ¿Cuál es el modelo reducido? ¿Cuánto vale $q$?
+:::
+
+## ¿Qué tan bueno es el ajuste?
+
+### El problema del coeficiente de determinación {.unnumbered}
+
+El coeficiente de determinación se define e interpreta igual que antes: $R^2 = 1 - SCE/SCT$ es la proporción de la variabilidad de $Y$ explicada por el modelo. Pero ahora hay un inconveniente: **nunca baja al agregar una variable**, aunque esa variable no tenga nada que ver con el problema. Si eligiéramos el modelo con mayor $R^2$, siempre ganaría el más grande.
+
+::: {.concepto data-latex=""}
+El **coeficiente de determinación ajustado** tiene en cuenta la cantidad de explicativas:
+
+$$
+R^2_{aj} = 1 - \frac{SCE/(n-p-1)}{SCT/(n-1)}
+$$
+:::
+
+Al agregar una variable, $SCE$ baja o queda igual, pero también baja $n - p - 1$. El $R^2_{aj}$ solo aumenta si la mejora compensa el grado de libertad que se pierde. Lo mismo pasa con el error estándar residual, $EER = \sqrt{SCE/(n-p-1)}$, que puede **aumentar** al sumar una variable que no aporta.
+
+```{r}
+#| include: false
+med <- function(m) { z <- summary(m); c(z$r.squared, z$adj.r.squared, sigma(m), sum(resid(m)^2)) }
+k1 <- med(red); k2 <- med(red2); k3 <- med(modelo)
+stopifnot(k3[1] > k2[1], k3[2] < k2[2], k3[3] > k2[3])
+```
+
+::: {.ejemplo data-latex=""}
+Comparamos tres modelos para las ventas:
+
+| Explicativas | $SCE$ | $R^2$ | $R^2_{aj}$ | $EER$ |
+|:--|--:|--:|--:|--:|
+| TV | `r num(k1[4], 1)` | `r num(k1[1], 4)` | `r num(k1[2], 4)` | `r num(k1[3], 4)` |
+| TV y radio | `r num(k2[4], 1)` | `r num(k2[1], 4)` | `r num(k2[2], 4)` | `r num(k2[3], 4)` |
+| TV, radio y periódico | `r num(k3[4], 1)` | `r num(k3[1], 4)` | `r num(k3[2], 4)` | `r num(k3[3], 4)` |
+
+- Sumar la **radio** mejora todas las medidas: el $EER$ se reduce casi a la mitad.
+- Sumar el **periódico** hace subir apenas el $R^2$, pero baja el $R^2_{aj}$ y aumenta el $EER$.
+
+Nos quedamos con el modelo con TV y radio, que explica el `r num(100 * k2[1], 0)`% de la variabilidad de las ventas. Entre dos modelos que ajustan prácticamente igual, preferimos el más simple. Esta idea se conoce como principio de **parsimonia**.
+:::
+
+En R, las dos medidas están en la salida de `summary()` y se pueden extraer:
+
+```{r}
+summary(sin_periodico)$adj.r.squared
+sigma(sin_periodico)
+```
+
+::: {.info data-latex=""}
+El $R^2_{aj}$ sirve para **comparar** modelos con la misma respuesta. Para hablar de la proporción de variabilidad explicada se usa el $R^2$. Ninguno de los dos reemplaza al análisis de los residuos, que vemos en la Unidad 4.
+:::
+
+## Estimación y predicción
+
+Con el modelo elegido, reemplazamos los valores de las explicativas y obtenemos $\hat{y}_0 = \hat\beta_0 + \hat\beta_1x_{01} + \dots + \hat\beta_px_{0p}$. ¿Qué puede fallar? Hay tres fuentes de incertidumbre:
+
+1. **Los coeficientes son estimados.** El plano que calculamos no es exactamente el poblacional. Es un error reducible: con más datos, disminuye.
+2. **El modelo es una aproximación.** Si la verdadera relación no es lineal, tenemos un sesgo. También es reducible, eligiendo un modelo mejor.
+3. **El error aleatorio.** Aunque conociéramos el plano poblacional, cada observación se aparta de él. Es irreducible.
+
+Igual que en la regresión simple, el **intervalo de confianza para la respuesta media** solo contempla la primera fuente, y el **intervalo de predicción** suma la tercera. Por eso el segundo siempre es más amplio. Ninguno de los dos contempla la segunda: los dos suponen que el modelo es correcto.
+
+```{r}
+#| include: false
+nv <- data.frame(tv = 100, radio = 20)
+pc <- predict(red2, nv, interval = "confidence"); pp <- predict(red2, nv, interval = "prediction")
+u <- function(v) num(1000 * v, 0)
+```
+
+::: {.ejemplo data-latex=""}
+Interesan los mercados con 100 mil dólares de inversión en TV y 20 mil en radio:
+
+```{r}
+nuevo <- data.frame(tv = 100, radio = 20)
+
+predict(sin_periodico, newdata = nuevo, interval = "confidence")
+predict(sin_periodico, newdata = nuevo, interval = "prediction")
+```
+
+- Con un 95% de confianza, las ventas **promedio** de los mercados con esas inversiones están entre `r u(pc[2])` y `r u(pc[3])` unidades.
+- Con un 95% de confianza, las ventas de **un mercado** con esas inversiones estarán entre `r u(pp[2])` y `r u(pp[3])` unidades.
+:::
+
+::: {.comentario data-latex=""}
+Los dos intervalos tienen la forma $\hat{y}_0 \pm t_{n-p-1;\,1-\alpha/2}$ por un error estándar. Si $\mathbf{x}_0$ es el vector con un 1 y los valores de las explicativas, ese error estándar es:
+
+$$
+\sqrt{\hat\sigma^2\,\mathbf{x}_0^\top(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{x}_0}
+\qquad\text{o}\qquad
+\sqrt{\hat\sigma^2\left(1 + \mathbf{x}_0^\top(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{x}_0\right)}
+$$
+
+para la respuesta media y para la predicción, respectivamente. Aparece el mismo "1 +" que en la regresión simple.
+:::
+
+::: {.info data-latex=""}
+**La extrapolación es más difícil de detectar.** Con varias explicativas no alcanza con que cada valor esté dentro de su rango: también importa la **combinación**. Si en los datos no hay departamentos de 30 m² con 4 dormitorios, predecir para uno así es extrapolar, aunque haya departamentos de 30 m² y otros con 4 dormitorios.
+:::
+
+## Para cerrar
+
+1. **¿Al menos una es útil?** Sí: lo responde el test $F$ de regresión.
+2. **¿Ayudan todas?** No: el periódico no aporta información si ya están la TV y la radio.
+3. **¿Qué tan bueno es el ajuste?** Con dos variables explicamos el `r num(100 * k2[1], 0)`% de la variabilidad.
+4. **¿Con qué precisión predecimos?** Lo indican los intervalos de confianza y de predicción.
+
+Queda una sospecha. Nuestro modelo supone que mil dólares más en TV rinden lo mismo se invierta mucho o poco en radio. ¿Y si los medios se potencian entre sí? De eso se trata el próximo capítulo.

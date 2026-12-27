@@ -1,0 +1,225 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/estilo.R")
+```
+
+# Interacción entre predictores {#sec-interaccion}
+
+::: {.presentacion-capitulo data-latex=""}
+A veces el efecto de una variable depende del valor de otra. En este capítulo vemos cómo reconocer esa situación, cómo incorporarla al modelo con un término de interacción y cómo interpretar los coeficientes cuando la incluimos.
+:::
+
+## Lo que supone el modelo lineal
+
+El modelo de los capítulos anteriores impone dos condiciones sobre la relación entre las explicativas y la respuesta:
+
+- es **lineal**: el cambio en la respuesta media cuando $X_j$ aumenta una unidad es siempre el mismo, cualquiera sea el valor de $X_j$ del que partamos;
+- es **aditiva**: ese cambio tampoco depende del valor que tomen las **otras** explicativas.
+
+Son condiciones cómodas, pero muchas veces no se cumplen. En este capítulo abandonamos la segunda.
+
+::: {.ejemplo data-latex=""}
+Queremos explicar el consumo de un auto (en litros cada 100 km) a partir de su velocidad y de la carga que lleva. Un modelo aditivo dice que 100 kg más de carga aumentan el consumo siempre en la misma cantidad, vayamos a 60 o a 120 km/h. Pero podría ocurrir que la carga influya más a mayor velocidad. En ese caso, para saber cuánto aumenta el consumo al sumar carga, primero hay que preguntar a qué velocidad vamos.
+:::
+
+::: {.concepto data-latex=""}
+Hay **interacción** entre dos variables explicativas cuando el efecto de una sobre la respuesta depende del valor de la otra.
+:::
+
+## Una señal en los datos
+
+Volvemos a la publicidad, con el modelo que elegimos en el @sec-rlm-inferencia:
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+publicidad <- read.csv("datos/Advertising.csv") |>
+  select(tv = TV, radio, periodico = newspaper, ventas = sales)
+
+aditivo <- lm(ventas ~ tv + radio, data = publicidad)
+```
+
+Para ver si la radio cambia el efecto de la TV, dividimos los mercados en tres grupos según su inversión en radio y miramos la relación entre la TV y las ventas en cada uno:
+
+```{r}
+#| label: fig-senal
+#| fig-cap: "Ventas según la inversión en TV, en mercados con inversión en radio baja, media y alta."
+#| fig-width: 9
+#| fig-height: 3.4
+publicidad |>
+  mutate(grupo = cut(
+    radio,
+    breaks = c(0, 15, 30, 50),
+    labels = c("Radio: hasta 15", "Radio: de 15 a 30", "Radio: más de 30"),
+    include.lowest = TRUE
+  )) |>
+  ggplot(aes(x = tv, y = ventas)) +
+  geom_point(size = 1) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  facet_wrap(~grupo) +
+  labs(x = "Inversión en TV (miles de US$)", y = "Ventas (miles de unidades)")
+```
+
+```{r}
+#| include: false
+stopifnot(max(publicidad$radio) <= 50)
+pend <- tapply(seq_len(200), cut(publicidad$radio, c(0, 15, 30, 50), include.lowest = TRUE),
+               function(i) coef(lm(ventas ~ tv, publicidad[i, ]))[2])
+stopifnot(!is.unsorted(pend))
+```
+
+Si la relación fuera aditiva, las tres rectas tendrían pendientes parecidas. Sin embargo, la recta es cada vez más empinada: **la TV parece rendir más donde también se invierte en radio**. En marketing, este fenómeno se llama *sinergia*.
+
+## El modelo con interacción
+
+Para permitir que el efecto de una variable dependa de la otra, agregamos como nueva explicativa el **producto** de ambas:
+
+$$
+y_i = \beta_0 + \beta_1x_{i1} + \beta_2x_{i2} + \beta_3x_{i1}x_{i2} + \varepsilon_i
+$$
+
+¿Por qué un producto? Agrupemos los términos que contienen a $x_1$:
+
+$$
+E(Y \mid x_1, x_2) = \beta_0 + \underbrace{(\beta_1 + \beta_3x_2)}_{\text{pendiente de } x_1}x_1 + \beta_2x_2
+$$
+
+::: {.concepto data-latex=""}
+En un modelo con interacción, si $x_1$ aumenta una unidad y $x_2$ se mantiene constante, la respuesta media cambia en
+
+$$
+\beta_1 + \beta_3x_2
+$$
+
+unidades. Ese cambio ya no es un único número: **depende del valor de** $x_2$. De la misma manera, si aumenta $x_2$, el cambio es $\beta_2 + \beta_3x_1$.
+:::
+
+- Si $\beta_3 > 0$, las variables se potencian: a mayor $x_2$, mayor es la pendiente de $x_1$.
+- Si $\beta_3 < 0$, a mayor $x_2$, menor es la pendiente de $x_1$.
+- Si $\beta_3 = 0$, volvemos al modelo aditivo.
+
+Los coeficientes $\beta_1$ y $\beta_2$ se llaman **efectos principales**.
+
+::: {.comentario data-latex=""}
+El modelo sigue siendo **lineal en los parámetros**: el producto $x_1x_2$ es una columna más de la matriz $\mathbf{X}$. Por eso todo lo que vimos (mínimos cuadrados, tests, intervalos) se aplica sin cambios.
+:::
+
+### En R
+
+El producto se indica con `:`. El operador `*` es un atajo que incluye la interacción **y** los efectos principales:
+
+```{r}
+# Estas dos fórmulas ajustan el mismo modelo
+interaccion <- lm(ventas ~ tv + radio + tv:radio, data = publicidad)
+interaccion <- lm(ventas ~ tv * radio, data = publicidad)
+
+summary(interaccion)
+```
+
+```{r}
+#| include: false
+ci <- coef(summary(interaccion)); b <- ci[, 1]; a <- coef(aditivo)
+r2a <- summary(aditivo)$r.squared; r2i <- summary(interaccion)$r.squared
+pt_ <- function(r) unname(1000 * (b[2] + b[4] * r))
+pr_ <- function(t) unname(1000 * (b[3] + b[4] * t))
+pa <- function(m, t, r) unname(predict(m, data.frame(tv = t, radio = r)))
+stopifnot(ci[4, 4] < 1e-4, b[4] > 0, ci[3, 4] < 0.05)
+```
+
+El modelo estimado es:
+
+$$
+\widehat{\text{ventas}} = `r numm(b[1], 3)` + `r numm(b[2], 4)`\,\text{tv} + `r numm(b[3], 4)`\,\text{radio} + `r numm(b[4], 5)`\,\text{tv}\cdot\text{radio}
+$$
+
+## ¿Hay evidencia de interacción?
+
+Probamos si el coeficiente del producto es cero:
+
+$$
+H_0)\ \beta_3 = 0 \ \text{ (el modelo es aditivo)} \qquad\qquad H_1)\ \beta_3 \neq 0 \ \text{ (hay interacción)}
+$$
+
+::: {.ejemplo data-latex=""}
+En la fila `tv:radio`, $t_{obs} = `r numm(ci[4, 3])`$ y el p-valor es menor que $0{,}0001$. Con un nivel de significación del 5%, rechazamos $H_0$: hay evidencia de que el efecto de la inversión en TV depende de la inversión en radio.
+:::
+
+La mejora también se nota en el ajuste. El $R^2$ pasa de `r num(100 * r2a, 1)`% a `r num(100 * r2i, 1)`%. Dicho de otra forma, el modelo aditivo dejaba sin explicar un `r num(100 * (1 - r2a), 1)`% de la variabilidad, y la interacción explica el `r num(100 * (r2i - r2a) / (1 - r2a), 0)`% de esa parte.
+
+## Interpretación
+
+En un modelo con interacción no se puede dar **un** efecto de la TV. Hay que decir para qué inversión en radio.
+
+::: {.ejemplo data-latex=""}
+Por cada mil dólares adicionales en TV, las ventas promedio estimadas aumentan en
+
+$$
+(`r numm(b[2], 4)` + `r numm(b[4], 5)`\cdot\text{radio}) \times 1000 \text{ unidades.}
+$$
+
+- Con **5 mil** dólares de inversión en radio, el aumento es de `r num(pt_(5), 1)` unidades.
+- Con **15 mil**, es de `r num(pt_(15), 1)` unidades.
+- Con **45 mil**, es de `r num(pt_(45), 1)` unidades.
+
+Y al revés: por cada mil dólares adicionales en radio, las ventas promedio aumentan en `r num(pr_(50), 0)` unidades si se invierten 50 mil en TV, y en `r num(pr_(200), 0)` si se invierten 200 mil.
+:::
+
+En la @fig-interaccion se comparan los dos modelos. En el aditivo, las rectas son **paralelas**: cambiar la inversión en radio las sube o las baja, pero no cambia su inclinación. Con interacción, cada nivel de radio tiene su propia pendiente.
+
+```{r}
+#| echo: false
+#| label: fig-interaccion
+#| fig-cap: "Ventas estimadas según la inversión en TV, para tres niveles de inversión en radio."
+#| fig-width: 9
+#| fig-height: 3.8
+g <- expand.grid(tv = c(0, 300), radio = c(5, 25, 45))
+niv <- c("Modelo aditivo", "Modelo con interacción")
+g <- rbind(cbind(g, y = predict(aditivo, g), modelo = niv[1]), cbind(g, y = predict(interaccion, g), modelo = niv[2]))
+g$modelo <- factor(g$modelo, niv)
+fin <- subset(g, tv == 300)
+ggplot(g, aes(tv, y, colour = factor(radio), linetype = factor(radio))) +
+  geom_line(linewidth = 1.1) +
+  geom_text(data = fin, aes(label = paste("radio =", radio)), hjust = -0.1, size = 3.4, show.legend = FALSE) +
+  facet_wrap(~modelo) +
+  scale_colour_manual(values = c(celeste, azul, naranja), guide = "none") +
+  scale_linetype_manual(values = c(3, 2, 1), guide = "none") +
+  scale_x_continuous(limits = c(0, 385), breaks = c(0, 100, 200, 300)) +
+  labs(x = "Inversión en TV (miles de US$)", y = "Ventas estimadas (miles)")
+```
+
+::: {.ejercicio data-latex=""}
+La tabla muestra las ventas estimadas (en miles de unidades) por los dos modelos. Para cada nivel de radio, calculá cuánto cambian cuando la inversión en TV pasa de 1 a 2 mil dólares. ¿Qué diferencia hay entre los modelos?
+
+| TV | Radio | Modelo aditivo | Modelo con interacción |
+|--:|--:|--:|--:|
+| 1 | 5 | `r num(pa(aditivo, 1, 5), 4)` | `r num(pa(interaccion, 1, 5), 4)` |
+| 2 | 5 | `r num(pa(aditivo, 2, 5), 4)` | `r num(pa(interaccion, 2, 5), 4)` |
+| 1 | 15 | `r num(pa(aditivo, 1, 15), 4)` | `r num(pa(interaccion, 1, 15), 4)` |
+| 2 | 15 | `r num(pa(aditivo, 2, 15), 4)` | `r num(pa(interaccion, 2, 15), 4)` |
+:::
+
+::: {.info data-latex=""}
+Con interacción, $\beta_1$ deja de ser "el efecto de la TV". Es el efecto de la TV **cuando la radio vale 0**. Por eso no hay que comparar los efectos principales de este modelo con los coeficientes del modelo aditivo: miden cosas distintas.
+:::
+
+## Principio de jerarquía
+
+Puede pasar que la interacción sea significativa, pero alguno de los efectos principales no. ¿Conviene sacarlo?
+
+::: {.concepto data-latex=""}
+**Principio de jerarquía**: si un modelo incluye una interacción, también debe incluir los efectos principales de las variables que la forman, aunque no sean significativos.
+:::
+
+Hay dos razones. Primero, si la interacción importa, las dos variables importan: que un efecto principal no sea significativo solo dice que no hay evidencia de efecto cuando la otra variable vale 0, y ese valor puede no tener interés. Segundo, sacarlo cambia el significado de la interacción, porque obliga a que ese efecto sea exactamente cero en ese punto.
+
+## Para cerrar
+
+La recomendación para la empresa cambió. Con el modelo aditivo le diríamos que ponga cada dólar adicional en radio, que tiene la pendiente más alta. Con el de interacción sabemos que los medios se potencian, y que puede convenir **repartir** el presupuesto entre los dos.
+
+En la Unidad 3 volvemos a encontrar interacciones, esta vez entre una variable cuantitativa y una cualitativa.

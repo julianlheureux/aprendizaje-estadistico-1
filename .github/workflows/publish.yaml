@@ -15,7 +15,7 @@ jobs:
       contents: write
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2
@@ -25,6 +25,12 @@ jobs:
         with:
           r-version: '4.5.3'
 
+      # Librerías de Linux que necesitan algunos paquetes de R (gert, curl, xml2)
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgit2-dev libcurl4-openssl-dev libssl-dev libxml2-dev
+
       - name: Install R Dependencies
         uses: r-lib/actions/setup-renv@v2
         with:
@@ -32,6 +38,17 @@ jobs:
 
       - name: Install TinyTex
         uses: r-lib/actions/setup-tinytex@v2
+
+      # Quarto necesita que la rama gh-pages ya exista: la primera vez se crea vacía
+      - name: Create gh-pages branch if missing
+        run: |
+          if ! git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            tree=$(git mktree < /dev/null)
+            commit=$(git commit-tree "$tree" -m "Crear rama gh-pages")
+            git push origin "$commit:refs/heads/gh-pages"
+          fi
 
       - name: Render and Publish
         uses: quarto-dev/quarto-actions/publish@v2

@@ -1,0 +1,85 @@
+---
+number-sections: false
+---
+
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Práctica: Regresión lineal múltiple
+
+::: {.info data-latex=""}
+Las bases de datos están en los paquetes `ISLR` y `MASS`. Si no los tenés, instalalos con `install.packages()`.
+:::
+
+## Ejercicio 1
+
+Retomar el Ejercicio 5 de la práctica de regresión lineal simple. Una consultora inmobiliaria desea estudiar los factores que influyen en el valor de las viviendas en distintos barrios de la ciudad de Boston. Para ello se dispone de la base de datos `Boston`, del paquete `MASS`, con información socioeconómica y urbanística de 506 barrios.
+
+En la práctica anterior armamos modelos de regresión simple para cada variable. Ahora trabajamos con todas en conjunto:
+
+- `medv`: mediana del valor de las viviendas (en miles de dólares).
+- `crim`: tasa de criminalidad per cápita.
+- `nox`: contaminación (concentración de óxidos de nitrógeno).
+- `rm`: número medio de habitaciones por vivienda.
+- `age`: antigüedad (porcentaje de viviendas construidas antes de 1940).
+- `dis`: distancia (ponderada) a centros de empleo.
+- `lstat`: porcentaje de población con bajos ingresos.
+
+a. Realizar gráficos de dispersión entre el valor de las viviendas y cada una de las variables explicativas. ¿Cómo es la relación con cada una de ellas?
+b. Postular un modelo de regresión lineal que incluya todas las variables explicativas mencionadas, tomando como respuesta el valor de las viviendas. Escribirlo también en notación matricial, con las dimensiones de cada matriz. Expresar los supuestos del modelo.
+c. Estimar el modelo postulado e interpretar los coeficientes estimados.
+d. Realizar el test de regresión. Para ello, identificar los grados de libertad, la suma de cuadrados de la regresión y la suma de cuadrados del error. Luego, calcular la estadística correspondiente y compararla con su valor crítico.
+e. Realizar los tests parciales de cada una de las variables con la estadística $t$. ¿Hay alguna variable que no sea significativa?
+f. Si se considera adecuado, ajustar un nuevo modelo dejando afuera las variables que correspondan.
+g. Comparar los distintos modelos con las medidas vistas. ¿Qué se puede concluir?
+h. Estimar el valor medio de las viviendas para los barrios con una tasa de criminalidad de 0,17, contaminación de 0,524, una media de 6 habitaciones, 85,9% de viviendas anteriores a 1940, distancia a los centros de empleo de 6,6 y 17,1% de población con bajos ingresos. Acompañar la estimación con su intervalo de confianza.
+i. Construir un intervalo de predicción para un barrio con una tasa de criminalidad de 2, contaminación de 0,5, una media de 5 habitaciones, 100% de viviendas anteriores a 1940, distancia a los centros de empleo de 2 y 10% de población con bajos ingresos.
+j. Explicar la diferencia entre el intervalo de confianza del ítem h y el intervalo de predicción del ítem i.
+
+## Ejercicio 2
+
+Retomar el Ejercicio 2 de la práctica de regresión lineal simple. La empresa **RetailMarket** analiza las ventas de sillas infantiles para automóviles en sus distintos puntos de venta, con el objetivo de optimizar sus estrategias comerciales y de precios.
+
+En un análisis previo se estudió la relación entre el precio y las ventas mediante un modelo de regresión lineal simple. Sin embargo, la gerencia comercial considera que las ventas también podrían estar influenciadas por otros factores vinculados al mercado, la competencia y las características socioeconómicas de cada región. Por este motivo, solicita ampliar el estudio con un modelo de regresión lineal múltiple.
+
+Se utiliza la base de datos `Carseats`, del paquete `ISLR`, con las siguientes variables:
+
+- `Sales`: ventas de sillas para automóvil (en miles de unidades).
+- `Price`: precio de venta (en dólares).
+- `CompPrice`: precio de la empresa competidora en la ciudad (en dólares).
+- `Income`: nivel de ingresos de la población (en miles de dólares).
+- `Advertising`: presupuesto del local en propaganda (en miles de dólares).
+- `Population`: población de la región (en miles de personas).
+- `Education`: nivel de educación en cada región.
+
+a. Realizar un análisis descriptivo de las variables a utilizar. Incluir gráficos y medidas descriptivas.
+b. Definir el modelo de regresión lineal múltiple que incluye a todas las variables propuestas, con sus supuestos.
+c. Estimar el modelo e interpretar los coeficientes. ¿Todas las variables son significativas?
+d. Comparar, con el test correspondiente, el modelo reducido con el modelo original. ¿Con cuál continúa el análisis?
+e. Volver a estimar el modelo. Los nuevos coeficientes, ¿son distintos a los anteriores? ¿A qué puede deberse este comportamiento?
+f. Con el modelo final, calcular el $R^2$ ajustado y el error estándar residual.
+g. Estimar, en forma puntual y por intervalo, las ventas de una tienda donde el precio de la silla es de 130 dólares, el competidor tiene el mismo precio, el nivel de ingreso de la población es de 60 mil dólares y el presupuesto en propaganda es de 15 mil dólares.
+h. Repetir la estimación con las mismas condiciones del ítem anterior, pero con un precio de la silla de 500 dólares.
+i. ¿Qué problema puede tener la estimación del ítem anterior?
+j. Analizar la relación entre las variables `Price` y `CompPrice`. ¿Podría tener alguna consecuencia este tipo de relación? Evaluar los modelos que resultan de dejar solo una de las dos.
+k. Considerar un modelo que incluya la interacción entre el precio propio y el precio del competidor. Estimar el modelo, interpretar el coeficiente de interacción y determinar si es significativo.
+
+## Ejercicio 3
+
+Una entidad bancaria desea comprender qué factores influyen en la deuda promedio de tarjeta de crédito de sus clientes. El objetivo es identificar indicadores financieros que permitan predecir el nivel de endeudamiento, para mejorar sus políticas de concesión de préstamos. Se seleccionaron las siguientes variables de la base de datos `Credit`, del paquete `ISLR`:
+
+- `Balance`: deuda promedio con la tarjeta (en dólares).
+- `Income`: ingreso anual (en miles de dólares).
+- `Limit`: límite de crédito (en dólares).
+- `Rating`: calificación crediticia.
+- `Cards`: número de tarjetas de crédito.
+- `Age`: edad (en años).
+- `Education`: años de educación.
+
+a. Realizar un análisis de correlación entre todas las variables propuestas. Presentar la matriz de correlación y comentar qué variables parecen tener una relación más fuerte con el nivel de deuda.
+b. Plantear el modelo de regresión lineal múltiple que incluya todas las explicativas mencionadas, con sus supuestos.
+c. Estimar el modelo y analizar la significación individual de cada coeficiente, con un nivel del 5%. ¿Existen variables que no aportan información significativa en presencia de las demás?
+d. Observar la correlación entre `Limit` y `Rating`. Ajustar dos modelos lineales simples, uno con cada variable, para explicar `Balance`. Luego, comparar los coeficientes y errores estándares con los obtenidos en el modelo múltiple del ítem c. ¿Qué se observa? Explicar el fenómeno.
+e. Calcular el $R^2$ ajustado y el error estándar residual. Interpretarlos en el contexto del problema.
+f. Estimar, en forma puntual y por intervalo, la deuda de un cliente con un ingreso anual de 80180 dólares, límite de crédito de 8047 dólares, calificación crediticia de 569 puntos, 4 tarjetas, 77 años y 10 años de educación.

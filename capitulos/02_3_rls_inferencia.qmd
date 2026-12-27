@@ -307,7 +307,7 @@ ggplot(d, aes(x, y)) +
   labs(x = "X", y = "Y") + theme(axis.text = element_blank())
 ```
 
-Si elevamos al cuadrado y sumamos sobre todas las observaciones, los productos cruzados se anulan y queda:
+Si elevamos al cuadrado y sumamos sobre todas las observaciones, los productos cruzados se anulan (lo demostramos en el @sec-apendice-mc) y queda:
 
 $$
 \underbrace{\sum_{i=1}^{n}(y_i-\bar{y})^2}_{SCT} = \underbrace{\sum_{i=1}^{n}(\hat{y}_i-\bar{y})^2}_{SCR} + \underbrace{\sum_{i=1}^{n}(y_i-\hat{y}_i)^2}_{SCE}
@@ -427,7 +427,7 @@ Volvamos a las preguntas de la consultora, por ahora solo para la TV:
 - **¿Con qué precisión estimamos el efecto?** Con un 95% de confianza, entre `r num(1000 * ic[2, 1], 0)` y `r num(1000 * ic[2, 2], 0)` unidades más, en promedio, por cada mil dólares.
 - **¿Con qué precisión predecimos?** Bastante bien el promedio, mucho peor un mercado en particular.
 
-Queda un `r num(100 - round(100 * r2), 0)`% de la variabilidad sin explicar. ¿Podrían ayudar la radio y el periódico? Para responder eso necesitamos la regresión lineal múltiple.
+Queda un `r num(100 - round(100 * r2), 0)`% de la variabilidad sin explicar. ¿Podrían ayudar la radio y el periódico? Para responder eso necesitamos la regresión lineal múltiple (@sec-rlm-modelo).
 
 ```{r}
 #| include: false

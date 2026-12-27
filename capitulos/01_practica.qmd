@@ -112,7 +112,7 @@ e. El rendimiento académico en función de las horas de estudio.
 
 ## Ejercicio 8 (con R)
 
-La base [`pedidos.csv`](../datos/pedidos.csv) contiene los datos simulados que usamos en la @sec-aprendizaje.
+La base [`pedidos.csv`](../datos/pedidos.csv) contiene los datos simulados que usamos en el @sec-aprendizaje.
 
 a. Leer los datos y revisar cómo interpretó R cada variable. Convertir en factores las que correspondan, respetando el orden de las categorías si lo tienen.
 b. Indicar el rol de cada variable si el objetivo es explicar el tiempo de llegada.
