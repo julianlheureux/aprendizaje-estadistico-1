@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+<meta charset="UTF-8">
+<meta name="generator" content="quarto-1.11.10">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>5&nbsp; Regresión lineal simple: el modelo – Aprendizaje Estadístico 1</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../capitulos/02_2_rls_estimacion.html" rel="next">
+<link href="../capitulos/02.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-bfec23e65b338b4579c6af74cbba981e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-3f3b93ad4fc54d20c4415ae5c2a8e279.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-bfec23e65b338b4579c6af74cbba981e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script src="../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet"><script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No se han encontrado resultados",
+    "search-matching-documents-text": "documentos encontrados",
+    "search-copy-link-title": "Copiar el enlace en la búsqueda",
+    "search-hide-matches-text": "Ocultar resultados adicionales",
+    "search-more-match-text": "resultado adicional en este documento",
+    "search-more-matches-text": "resultados adicionales en este documento",
+    "search-clear-button-title": "Borrar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Buscar"
+  }
+}</script><script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script><script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script><script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script><link rel="stylesheet" href="../webexercises/webex.css">
+</head>
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Saltar al contenido principal</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><nav class="quarto-secondary-nav" aria-label="Barra de herramientas"><div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Hilo de Ariadna"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../capitulos/02.html">Unidad 2. Regresión lineal simple y múltiple</a></li><li class="breadcrumb-item"><a href="../capitulos/02_1_rls_modelo.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regresión lineal simple: el modelo</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Buscar" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Sitio web"><div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Aprendizaje Estadístico 1</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="https://github.com/julianlheureux/aprendizaje-estadistico-1" title="Ejecutar el código" class="quarto-navigation-tool px-1" aria-label="Ejecutar el código"><i class="bi bi-github"></i></a>
+    <a href="../Aprendizaje-Estadístico-1.pdf" title="Descargar PDF" class="quarto-navigation-tool px-1" aria-label="Descargar PDF"><i class="bi bi-file-pdf"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Alternar modo oscuro" aria-label="Alternar modo oscuro"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Buscar"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Bienvenida</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/00_info.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Información general sobre la asignatura</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../capitulos/01.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Unidad 1. Introducción al aprendizaje estadístico</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="Alternar sección: Unidad 1. Introducción al aprendizaje estadístico">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/01_1_aprendizaje_estadistico.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">¿Qué es el aprendizaje estadístico?</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/01_2_ppdac_modelos.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">El ciclo PPDAC y los modelos</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/01_practica.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Práctica: Introducción al aprendizaje estadístico</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/01_autoevaluacion.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Autoevaluación: Introducción al aprendizaje estadístico</span></span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../capitulos/02.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Unidad 2. Regresión lineal simple y múltiple</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true" aria-label="Alternar sección: Unidad 2. Regresión lineal simple y múltiple">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/02_1_rls_modelo.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regresión lineal simple: el modelo</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/02_2_rls_estimacion.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Regresión lineal simple: estimación</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/02_3_rls_inferencia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Regresión lineal simple: inferencia y predicción</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/02_practica_simple.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Práctica: Regresión lineal simple</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/02_autoevaluacion_simple.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Autoevaluación: Regresión lineal simple</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/02_4_regresion_multiple.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Regresión lineal múltiple: modelo y estimación</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/02_5_rlm_inferencia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Regresión lineal múltiple: inferencia y predicción</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/02_6_interaccion.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Interacción entre predictores</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/02_practica_multiple.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Práctica: Regresión lineal múltiple</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/02_autoevaluacion_multiple.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Autoevaluación: Regresión lineal múltiple</span></span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Apéndices</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/A_minimos_cuadrados.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">Mínimos cuadrados, paso a paso</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../capitulos/08_bibliografia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Bibliografía</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+    </ul>
+</div>
+</nav><div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">Tabla de contenidos</h2>
+   
+  <ul>
+<li><a href="#qu%C3%A9-es-el-an%C3%A1lisis-de-regresi%C3%B3n" id="toc-qué-es-el-análisis-de-regresión" class="nav-link active" data-scroll-target="#qu%C3%A9-es-el-an%C3%A1lisis-de-regresi%C3%B3n"><span class="header-section-number">5.1</span> ¿Qué es el análisis de regresión?</a></li>
+  <li><a href="#el-problema-que-nos-va-a-acompa%C3%B1ar" id="toc-el-problema-que-nos-va-a-acompañar" class="nav-link" data-scroll-target="#el-problema-que-nos-va-a-acompa%C3%B1ar"><span class="header-section-number">5.2</span> El problema que nos va a acompañar</a></li>
+  <li>
+<a href="#an%C3%A1lisis-exploratorio" id="toc-análisis-exploratorio" class="nav-link" data-scroll-target="#an%C3%A1lisis-exploratorio"><span class="header-section-number">5.3</span> Análisis exploratorio</a>
+  <ul class="collapse">
+<li><a href="#an%C3%A1lisis-univariado" id="toc-análisis-univariado" class="nav-link" data-scroll-target="#an%C3%A1lisis-univariado"><span class="header-section-number">5.3.1</span> Análisis univariado</a></li>
+  <li><a href="#an%C3%A1lisis-bivariado" id="toc-análisis-bivariado" class="nav-link" data-scroll-target="#an%C3%A1lisis-bivariado"><span class="header-section-number">5.3.2</span> Análisis bivariado</a></li>
+  <li><a href="#covariancia" id="toc-covariancia" class="nav-link" data-scroll-target="#covariancia"><span class="header-section-number">5.3.3</span> Covariancia</a></li>
+  <li><a href="#coeficiente-de-correlaci%C3%B3n-de-pearson" id="toc-coeficiente-de-correlación-de-pearson" class="nav-link" data-scroll-target="#coeficiente-de-correlaci%C3%B3n-de-pearson"><span class="header-section-number">5.3.4</span> Coeficiente de correlación de Pearson</a></li>
+  <li><a href="#coeficiente-de-correlaci%C3%B3n-de-spearman" id="toc-coeficiente-de-correlación-de-spearman" class="nav-link" data-scroll-target="#coeficiente-de-correlaci%C3%B3n-de-spearman"><span class="header-section-number">5.3.5</span> Coeficiente de correlación de Spearman</a></li>
+  </ul>
+</li>
+  <li>
+<a href="#modelos" id="toc-modelos" class="nav-link" data-scroll-target="#modelos"><span class="header-section-number">5.4</span> Modelos</a>
+  <ul class="collapse">
+<li><a href="#qu%C3%A9-funci%C3%B3n-elegimos" id="toc-qué-función-elegimos" class="nav-link" data-scroll-target="#qu%C3%A9-funci%C3%B3n-elegimos"><span class="header-section-number">5.4.1</span> ¿Qué función elegimos?</a></li>
+  </ul>
+</li>
+  <li>
+<a href="#sec-planteo" id="toc-sec-planteo" class="nav-link" data-scroll-target="#sec-planteo"><span class="header-section-number">5.5</span> Planteo formal del modelo</a>
+  <ul class="collapse">
+<li><a href="#supuestos" id="toc-supuestos" class="nav-link" data-scroll-target="#supuestos"><span class="header-section-number">5.5.1</span> Supuestos</a></li>
+  </ul>
+</li>
+  </ul><div class="toc-actions"><ul><li><a href="https://github.com/julianlheureux/aprendizaje-estadistico-1/edit/main/capitulos/02_1_rls_modelo.qmd" class="toc-action"><i class="bi bi-github"></i>Editar esta página</a></li><li><a href="https://github.com/julianlheureux/aprendizaje-estadistico-1/issues/new" class="toc-action"><i class="bi empty"></i>Informar sobre problema</a></li><li><a href="https://github.com/julianlheureux/aprendizaje-estadistico-1/blob/main/capitulos/02_1_rls_modelo.qmd" class="toc-action"><i class="bi empty"></i>Ver el código</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Hilo de Ariadna"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../capitulos/02.html">Unidad 2. Regresión lineal simple y múltiple</a></li><li class="breadcrumb-item"><a href="../capitulos/02_1_rls_modelo.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regresión lineal simple: el modelo</span></a></li></ol></nav><div class="quarto-title">
+<h1 class="title"><span id="sec-rls-modelo" class="quarto-section-identifier"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regresión lineal simple: el modelo</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header><div class="presentacion-capitulo">
+<p>En este capítulo vemos qué preguntas responde el análisis de regresión, cómo explorar la relación entre dos variables cuantitativas antes de modelar y cómo se plantea formalmente el modelo de regresión lineal simple, con sus supuestos.</p>
+</div>
+<section id="qué-es-el-análisis-de-regresión" class="level2" data-number="5.1"><h2 data-number="5.1" class="anchored" data-anchor-id="qué-es-el-análisis-de-regresión">
+<span class="header-section-number">5.1</span> ¿Qué es el análisis de regresión?</h2>
+<p>Muchas preguntas de investigación tienen la misma forma: queremos saber si una variable cambia cuando cambia otra, y cuánto. Por ejemplo:</p>
+<ul>
+<li>¿La cantidad de colesterol en sangre está relacionada con el consumo de grasas?</li>
+<li>¿La mortalidad por cáncer de piel en una localidad está relacionada con su distancia al ecuador?</li>
+<li>¿Las ventas de un producto dependen de la inversión en publicidad?</li>
+<li>¿Cómo influyen en la nota final de una materia las notas parciales, los trabajos prácticos entregados y las inasistencias?</li>
+</ul>
+<div class="concepto">
+<p>El <strong>análisis de regresión</strong> es una técnica estadística que estudia y modela la relación entre dos o más variables, de manera que una de ellas (la <strong>respuesta</strong>) pueda explicarse o predecirse a partir de las otras (las <strong>explicativas</strong> o <strong>predictoras</strong>).</p>
+</div>
+<p>Prestá atención a que las variables cumplen roles distintos. Eso ubica a la regresión dentro del <strong>aprendizaje supervisado</strong>: hay una respuesta <span class="math inline">\(Y\)</span> que guía el análisis (<a href="01_1_aprendizaje_estadistico.html#sec-supervisado" class="quarto-xref"><span>Sección 1.4</span></a>).</p>
+<p>Según la cantidad de variables explicativas, hablamos de regresión:</p>
+<ul>
+<li>
+<strong>simple</strong>, cuando hay una sola variable explicativa;</li>
+<li>
+<strong>múltiple</strong>, cuando hay más de una.</li>
+</ul>
+<p>De los ejemplos anteriores, el de la nota final necesita una regresión múltiple. Los otros tres pueden empezar a estudiarse con una regresión simple, que es la que desarrollamos en estos capítulos.</p>
+</section><section id="el-problema-que-nos-va-a-acompañar" class="level2" data-number="5.2"><h2 data-number="5.2" class="anchored" data-anchor-id="el-problema-que-nos-va-a-acompañar">
+<span class="header-section-number">5.2</span> El problema que nos va a acompañar</h2>
+<div class="ejemplo">
+<p>Una consultora es contratada para asesorar sobre cómo aumentar las ventas de un producto. Cuenta con datos de 200 mercados: en cada uno se registraron las unidades vendidas y el presupuesto invertido en publicidad en tres medios (TV, radio y periódico).</p>
+<p>La empresa no puede decidir directamente cuánto vende, pero sí cuánto invierte en cada medio. Si encontramos una relación entre publicidad y ventas, podemos sugerirle cómo ajustar ese presupuesto.</p>
+</div>
+<p>Los datos acompañan al libro de James et al.&nbsp;(2021) y podés descargarlos desde <a href="../datos/Advertising.csv">este enlace</a>. Los leemos y les ponemos nombres en español:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org">dplyr</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org">ggplot2</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">publicidad</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html">read.csv</a></span><span class="op">(</span><span class="st">"datos/Advertising.csv"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span>tv <span class="op">=</span> <span class="va">TV</span>, <span class="va">radio</span>, periodico <span class="op">=</span> <span class="va">newspaper</span>, ventas <span class="op">=</span> <span class="va">sales</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="va">publicidad</span><span class="op">)</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     tv radio periodico ventas
+1 230.1  37.8      69.2   22.1
+2  44.5  39.3      45.1   10.4
+3  17.2  45.9      69.3    9.3
+4 151.5  41.3      58.5   18.5
+5 180.8  10.8      58.4   12.9
+6   8.7  48.9      75.0    7.2</code></pre>
+</div>
+</div>
+<p>Las variables son:</p>
+<ul>
+<li>
+<code>tv</code>, <code>radio</code> y <code>periodico</code>: inversión en publicidad en cada medio, en miles de dólares;</li>
+<li>
+<code>ventas</code>: unidades vendidas, en miles.</li>
+</ul>
+<div class="info">
+<p>Anotá siempre las unidades de medida. Acá las inversiones están en <strong>miles de dólares</strong> y las ventas en <strong>miles de unidades</strong>, y eso va a ser fundamental para interpretar los resultados.</p>
+</div>
+<p>Con estos datos podríamos preguntarnos:</p>
+<ul>
+<li>¿Existe una relación entre la inversión en publicidad y las ventas? ¿Es lineal?</li>
+<li>¿Qué tan fuerte es?</li>
+<li>¿Qué medios contribuyen a las ventas, y con qué precisión podemos estimar el efecto de cada uno?</li>
+<li>¿Con qué precisión podemos predecir ventas futuras?</li>
+</ul>
+<p>Vamos a comenzar con un solo medio, la TV. La pregunta sobre los tres medios en conjunto queda para la regresión lineal múltiple.</p>
+</section><section id="análisis-exploratorio" class="level2" data-number="5.3"><h2 data-number="5.3" class="anchored" data-anchor-id="análisis-exploratorio">
+<span class="header-section-number">5.3</span> Análisis exploratorio</h2>
+<p>Antes de ajustar cualquier modelo hay que mirar los datos. Empezamos por cada variable por separado y seguimos con la relación entre ambas.</p>
+<section id="análisis-univariado" class="level3" data-number="5.3.1"><h3 data-number="5.3.1" class="anchored" data-anchor-id="análisis-univariado">
+<span class="header-section-number">5.3.1</span> Análisis univariado</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">publicidad</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">tv</span>, <span class="va">ventas</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/summary.html">summary</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       tv             ventas     
+ Min.   :  0.70   Min.   : 1.60  
+ 1st Qu.: 74.38   1st Qu.:10.38  
+ Median :149.75   Median :12.90  
+ Mean   :147.04   Mean   :14.02  
+ 3rd Qu.:218.82   3rd Qu.:17.40  
+ Max.   :296.40   Max.   :27.00  </code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://patchwork.data-imaginist.com">patchwork</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">g1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">publicidad</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">tv</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_histogram.html">geom_histogram</a></span><span class="op">(</span>bins <span class="op">=</span> <span class="fl">15</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Inversión en TV (miles de US$)"</span>, y <span class="op">=</span> <span class="st">"Frecuencia"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">g2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">publicidad</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">ventas</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_histogram.html">geom_histogram</a></span><span class="op">(</span>bins <span class="op">=</span> <span class="fl">15</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Ventas (miles de unidades)"</span>, y <span class="op">=</span> <span class="st">"Frecuencia"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">g1</span> <span class="op">+</span> <span class="va">g2</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-univariado" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-univariado-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="02_1_rls_modelo_files/figure-html/fig-univariado-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figura&nbsp;5.1: Distribución de la inversión en TV y de las ventas en los 200 mercados."><img src="02_1_rls_modelo_files/figure-html/fig-univariado-1.png" class="img-fluid figure-img" width="1600"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-univariado-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;5.1: Distribución de la inversión en TV y de las ventas en los 200 mercados.
+</figcaption></figure>
+</div>
+</div>
+</div>
+<p>La inversión en TV se reparte de forma bastante pareja entre casi 0 y 300 mil dólares. Las ventas se concentran alrededor de las 13 mil unidades, con una leve asimetría hacia los valores altos.</p>
+</section><section id="análisis-bivariado" class="level3" data-number="5.3.2"><h3 data-number="5.3.2" class="anchored" data-anchor-id="análisis-bivariado">
+<span class="header-section-number">5.3.2</span> Análisis bivariado</h3>
+<p>El gráfico natural para dos variables cuantitativas es el <strong>diagrama de dispersión</strong>. Por convención, la variable explicativa va en el eje horizontal y la respuesta en el vertical.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">publicidad</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">tv</span>, y <span class="op">=</span> <span class="va">ventas</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Inversión en TV (miles de US$)"</span>, y <span class="op">=</span> <span class="st">"Ventas (miles de unidades)"</span><span class="op">)</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-dispersion" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-dispersion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="02_1_rls_modelo_files/figure-html/fig-dispersion-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figura&nbsp;5.2: Ventas según la inversión en publicidad en TV."><img src="02_1_rls_modelo_files/figure-html/fig-dispersion-1.png" class="img-fluid figure-img" width="1300"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dispersion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;5.2: Ventas según la inversión en publicidad en TV.
+</figcaption></figure>
+</div>
+</div>
+</div>
+<p>¿Qué observamos en la <a href="#fig-dispersion" class="quarto-xref">Figura&nbsp;<span>5.2</span></a>?</p>
+<ul>
+<li>
+<strong>Tendencia</strong>: a medida que aumenta la inversión en TV, las ventas tienden a aumentar.</li>
+<li>
+<strong>Dispersión</strong>: para inversiones parecidas hay mercados con ventas bien distintas. Además, los puntos se abren a medida que crece la inversión, algo que retomaremos cuando estudiemos el diagnóstico del modelo.</li>
+</ul></section><section id="covariancia" class="level3" data-number="5.3.3"><h3 data-number="5.3.3" class="anchored" data-anchor-id="covariancia">
+<span class="header-section-number">5.3.3</span> Covariancia</h3>
+<p>¿Cómo resumimos en un número la relación lineal que vemos en el gráfico? Una primera opción es la <strong>covariancia</strong>, que mide la variación conjunta de dos variables:</p>
+<p><span class="math display">\[
+Cov(X, Y) = E\big[(X - E(X))(Y - E(Y))\big]
+\]</span></p>
+<p>A partir de una muestra, se estima con:</p>
+<p><span class="math display">\[
+\widehat{Cov}(X, Y) = \frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})
+\]</span></p>
+<ul>
+<li>Si es <strong>positiva</strong>, la relación es directa: las variables tienden a cambiar en la misma dirección.</li>
+<li>Si es <strong>negativa</strong>, la relación es inversa: tienden a cambiar en direcciones opuestas.</li>
+<li>Si es <strong>cero</strong>, no hay relación <em>lineal</em> entre ellas.</li>
+</ul>
+<p>El problema es que su magnitud depende de las unidades. Si midiéramos la inversión en dólares en vez de miles de dólares, la covariancia se multiplicaría por mil aunque la relación fuera la misma. Por eso no sirve para comparar.</p>
+</section><section id="coeficiente-de-correlación-de-pearson" class="level3" data-number="5.3.4"><h3 data-number="5.3.4" class="anchored" data-anchor-id="coeficiente-de-correlación-de-pearson">
+<span class="header-section-number">5.3.4</span> Coeficiente de correlación de Pearson</h3>
+<p>La solución es estandarizar la covariancia, dividiéndola por los desvíos estándares:</p>
+<p><span class="math display">\[
+r_{xy} = \frac{\widehat{Cov}(X,Y)}{s_X\, s_Y} = \frac{\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})}{\sqrt{\sum_{i=1}^{n}(x_i-\bar{x})^2\,\sum_{i=1}^{n}(y_i-\bar{y})^2}}
+\]</span></p>
+<div class="concepto">
+<p>El <strong>coeficiente de correlación de Pearson</strong> mide la dirección y la intensidad de la relación <strong>lineal</strong> entre dos variables cuantitativas. No tiene unidades y toma valores entre <span class="math inline">\(-1\)</span> y <span class="math inline">\(1\)</span>. Cuanto más cerca de <span class="math inline">\(-1\)</span> o de <span class="math inline">\(1\)</span>, más fuerte es la relación lineal.</p>
+</div>
+<p>Tiene dos limitaciones importantes: es <strong>sensible a valores extremos</strong> y solo detecta relaciones <strong>lineales</strong>. En la <a href="#fig-correlaciones" class="quarto-xref">Figura&nbsp;<span>5.3</span></a>, el último panel muestra una relación perfecta entre las variables, pero con <span class="math inline">\(r = 0\)</span>.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-correlaciones" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-correlaciones-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="02_1_rls_modelo_files/figure-html/fig-correlaciones-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figura&nbsp;5.3: Cuatro conjuntos de datos simulados y su coeficiente de correlación de Pearson."><img src="02_1_rls_modelo_files/figure-html/fig-correlaciones-1.png" class="img-fluid figure-img" width="1800"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-correlaciones-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;5.3: Cuatro conjuntos de datos simulados y su coeficiente de correlación de Pearson.
+</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="info">
+<p>Nunca interpretes un coeficiente de correlación sin mirar antes el diagrama de dispersión.</p>
+</div>
+</section><section id="coeficiente-de-correlación-de-spearman" class="level3" data-number="5.3.5"><h3 data-number="5.3.5" class="anchored" data-anchor-id="coeficiente-de-correlación-de-spearman">
+<span class="header-section-number">5.3.5</span> Coeficiente de correlación de Spearman</h3>
+<p>Existe otro coeficiente que mide la relación <strong>monótona</strong>, no necesariamente lineal: es decir, si una variable siempre tiende a subir (o siempre tiende a bajar) cuando la otra aumenta. Se calcula así:</p>
+<ol type="1">
+<li>Se reemplazan los valores de <span class="math inline">\(x\)</span> y de <span class="math inline">\(y\)</span> por sus rangos (1 para el menor, 2 para el siguiente, etc.).</li>
+<li>Se calcula, para cada observación, la diferencia de rangos <span class="math inline">\(d_i\)</span>.</li>
+<li>Si no hay empates, se obtiene:</li>
+</ol>
+<p><span class="math display">\[
+r_s = 1 - \frac{6\sum_{i=1}^{n} d_i^2}{n(n^2-1)}
+\]</span></p>
+<p>Como trabaja con rangos, es <strong>robusto frente a valores extremos</strong>. Cuando hay empates, se calcula el coeficiente de Pearson sobre los rangos, que es lo que hace R.</p>
+<div class="ejemplo">
+<p>Calculamos las tres medidas para la inversión en TV y las ventas:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html">cov</a></span><span class="op">(</span><span class="va">publicidad</span><span class="op">$</span><span class="va">tv</span>, <span class="va">publicidad</span><span class="op">$</span><span class="va">ventas</span><span class="op">)</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 350.3902</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html">cor</a></span><span class="op">(</span><span class="va">publicidad</span><span class="op">$</span><span class="va">tv</span>, <span class="va">publicidad</span><span class="op">$</span><span class="va">ventas</span><span class="op">)</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.7822244</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html">cor</a></span><span class="op">(</span><span class="va">publicidad</span><span class="op">$</span><span class="va">tv</span>, <span class="va">publicidad</span><span class="op">$</span><span class="va">ventas</span>, method <span class="op">=</span> <span class="st">"spearman"</span><span class="op">)</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.8006144</code></pre>
+</div>
+</div>
+<p>La correlación de Pearson es 0,78 y la de Spearman, 0,80. Las dos indican una relación positiva y fuerte, en línea con lo que vimos en el gráfico.</p>
+</div>
+<div class="ejercicio">
+<p>¿Qué pasa si calculás <code>cor(publicidad$ventas, publicidad$tv)</code>, con las variables en el otro orden? ¿El coeficiente de correlación distingue entre variable respuesta y explicativa?</p>
+</div>
+<p>La respuesta a esa pregunta muestra por qué la correlación no alcanza. Nos dice que hay relación, pero no cuántas unidades más esperamos vender si invertimos mil dólares más. Para eso necesitamos un modelo.</p>
+</section></section><section id="modelos" class="level2" data-number="5.4"><h2 data-number="5.4" class="anchored" data-anchor-id="modelos">
+<span class="header-section-number">5.4</span> Modelos</h2>
+<p>En la <a href="01_2_ppdac_modelos.html#sec-que-es-modelo" class="quarto-xref"><span>Sección 2.4</span></a> vimos que un modelo es una representación simplificada del mecanismo que genera los datos, y que los modelos <strong>estadísticos</strong> incluyen un error aleatorio: <span class="math inline">\(y_i = f(x_i) + \varepsilon_i\)</span>.</p>
+<p>La publicidad y las ventas claramente necesitan un modelo estadístico: dos mercados con la misma inversión pueden vender cantidades distintas.</p>
+<p>Un modelo de este tipo tiene dos ingredientes: una <strong>ecuación</strong>, que indica cómo se relacionan las variables, y un conjunto de <strong>supuestos</strong> sobre algunos de los términos de esa ecuación.</p>
+<section id="qué-función-elegimos" class="level3" data-number="5.4.1"><h3 data-number="5.4.1" class="anchored" data-anchor-id="qué-función-elegimos">
+<span class="header-section-number">5.4.1</span> ¿Qué función elegimos?</h3>
+<p>Hay muchas funciones que podrían describir la relación entre <span class="math inline">\(X\)</span> e <span class="math inline">\(Y\)</span>. La <a href="#fig-funciones" class="quarto-xref">Figura&nbsp;<span>5.4</span></a> muestra tres posibilidades para los mismos datos.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-funciones" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-funciones-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="02_1_rls_modelo_files/figure-html/fig-funciones-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figura&nbsp;5.4: Tres funciones posibles para describir la misma relación."><img src="02_1_rls_modelo_files/figure-html/fig-funciones-1.png" class="img-fluid figure-img" width="1800"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-funciones-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;5.4: Tres funciones posibles para describir la misma relación.
+</figcaption></figure>
+</div>
+</div>
+</div>
+<p>La <strong>regresión lineal</strong> elige la opción más simple: supone que la relación entre la respuesta y la explicativa puede aproximarse con una recta. Aunque parezca una limitación, es un modelo muy útil: es fácil de interpretar, suele funcionar bien como primera aproximación y es la base de casi todo lo que veremos después.</p>
+</section></section><section id="sec-planteo" class="level2" data-number="5.5"><h2 data-number="5.5" class="anchored" data-anchor-id="sec-planteo">
+<span class="header-section-number">5.5</span> Planteo formal del modelo</h2>
+<p>El modelo de regresión expresa los dos elementos que vimos en el diagrama de dispersión:</p>
+<ul>
+<li>una <strong>tendencia</strong>: la respuesta varía de manera sistemática con la variable explicativa;</li>
+<li>una <strong>dispersión</strong> de los puntos alrededor de esa tendencia.</li>
+</ul>
+<p>Lo hace postulando que para cada valor <span class="math inline">\(x\)</span> hay una distribución de probabilidad de <span class="math inline">\(Y\)</span>, y que la <strong>media</strong> de esa distribución cambia con <span class="math inline">\(x\)</span> siguiendo una recta. Esa es la idea que representa la <a href="#fig-condicional" class="quarto-xref">Figura&nbsp;<span>5.5</span></a>.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-condicional" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-condicional-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="02_1_rls_modelo_files/figure-html/fig-condicional-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Figura&nbsp;5.5: Para cada valor de X hay una distribución de Y. Sus medias están sobre la recta de regresión."><img src="02_1_rls_modelo_files/figure-html/fig-condicional-1.png" class="img-fluid figure-img" width="1400"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-condicional-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;5.5: Para cada valor de X hay una distribución de Y. Sus medias están sobre la recta de regresión.
+</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="concepto">
+<p>El <strong>modelo de regresión lineal simple</strong> es:</p>
+<p><span class="math display">\[
+y_i = \beta_0 + \beta_1 x_i + \varepsilon_i, \qquad i = 1, 2, \dots, n
+\]</span></p>
+<p>donde:</p>
+<ul>
+<li>
+<span class="math inline">\(y_i\)</span> es el valor de la variable respuesta para la unidad <span class="math inline">\(i\)</span>;</li>
+<li>
+<span class="math inline">\(x_i\)</span> es el valor de la variable explicativa para la unidad <span class="math inline">\(i\)</span>;</li>
+<li>
+<span class="math inline">\(\beta_0\)</span> y <span class="math inline">\(\beta_1\)</span> son los <strong>coeficientes de regresión</strong>, parámetros desconocidos;</li>
+<li>
+<span class="math inline">\(\varepsilon_i\)</span> es el <strong>error aleatorio</strong> de la unidad <span class="math inline">\(i\)</span>;</li>
+<li>
+<span class="math inline">\(n\)</span> es la cantidad de unidades de la muestra.</li>
+</ul>
+</div>
+<p>La tendencia está dada por la <strong>recta de regresión poblacional</strong>:</p>
+<p><span class="math display">\[
+E(Y \mid X = x) = \beta_0 + \beta_1 x
+\]</span></p>
+<ul>
+<li>
+<span class="math inline">\(\beta_0\)</span> es la <strong>ordenada al origen</strong> (o intercepto): el valor medio de <span class="math inline">\(Y\)</span> cuando <span class="math inline">\(x = 0\)</span>.</li>
+<li>
+<span class="math inline">\(\beta_1\)</span> es la <strong>pendiente</strong>: cuánto cambia el valor medio de <span class="math inline">\(Y\)</span> cuando <span class="math inline">\(x\)</span> aumenta en una unidad.</li>
+</ul>
+<p>El error es la diferencia entre el valor de cada unidad y el promedio que le corresponde según la recta: <span class="math inline">\(\varepsilon_i = y_i - E(Y \mid X = x_i)\)</span>.</p>
+<section id="supuestos" class="level3" data-number="5.5.1"><h3 data-number="5.5.1" class="anchored" data-anchor-id="supuestos">
+<span class="header-section-number">5.5.1</span> Supuestos</h3>
+<p>Sobre los errores suponemos que:</p>
+<ol type="1">
+<li>tienen <strong>media cero</strong>: <span class="math inline">\(E(\varepsilon_i) = 0\)</span>;</li>
+<li>tienen <strong>variancia constante</strong> (homocedasticidad): <span class="math inline">\(Var(\varepsilon_i) = \sigma^2\)</span> para todo <span class="math inline">\(i\)</span>;</li>
+<li>
+<strong>no están correlacionados</strong> entre sí: <span class="math inline">\(Cov(\varepsilon_i, \varepsilon_j) = 0\)</span> si <span class="math inline">\(i \neq j\)</span>.</li>
+</ol>
+<p>Con esto alcanza para estimar la recta. Cuando queramos construir intervalos de confianza y pruebas de hipótesis (<a href="02_3_rls_inferencia.html" class="quarto-xref"><span>Capítulo 7</span></a>) vamos a agregar un cuarto supuesto: que los errores tienen distribución <strong>normal</strong>.</p>
+<div class="comentario">
+<p>El supuesto de media cero está muy ligado al de <strong>linealidad</strong>. Si la verdadera relación fuera curva y ajustáramos una recta, los errores no tendrían media cero para todos los valores de <span class="math inline">\(x\)</span>: en algunas zonas la recta quedaría sistemáticamente por debajo de los datos y en otras, por encima.</p>
+</div>
+<div class="ejemplo">
+<p>Para explicar las ventas a partir de la inversión en TV, planteamos:</p>
+<p><span class="math display">\[
+\text{ventas}_i = \beta_0 + \beta_1\, \text{tv}_i + \varepsilon_i, \qquad i = 1, \dots, 200
+\]</span></p>
+<p>donde <span class="math inline">\(\text{ventas}_i\)</span> son las ventas del <span class="math inline">\(i\)</span>-ésimo mercado (en miles de unidades), <span class="math inline">\(\text{tv}_i\)</span> es su inversión en publicidad en TV (en miles de dólares) y <span class="math inline">\(\varepsilon_i\)</span> es su error aleatorio, con <span class="math inline">\(E(\varepsilon_i) = 0\)</span>, <span class="math inline">\(Var(\varepsilon_i) = \sigma^2\)</span> y errores no correlacionados.</p>
+</div>
+<p>Ya tenemos el modelo planteado, pero <span class="math inline">\(\beta_0\)</span>, <span class="math inline">\(\beta_1\)</span> y <span class="math inline">\(\sigma^2\)</span> son desconocidos. En el próximo capítulo vemos cómo estimarlos a partir de los datos.</p>
+
+
+</section></section><a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Volver arriba</a></main><!-- /main --><script>
+
+/* update total correct if #webex-total_correct exists */
+update_total_correct = function() {
+  console.log("webex: update total_correct");
+
+  var t = document.getElementsByClassName("webex-total_correct");
+  for (var i = 0; i < t.length; i++) {
+    p = t[i].parentElement;
+    var correct = p.getElementsByClassName("webex-correct").length;
+    var solvemes = p.getElementsByClassName("webex-solveme").length;
+    var radiogroups = p.getElementsByClassName("webex-radiogroup").length;
+    var selects = p.getElementsByClassName("webex-select").length;
+
+    t[i].innerHTML = correct + " of " + (solvemes + radiogroups + selects) + " correct";
+  }
+}
+
+/* webex-solution button toggling function */
+b_func = function() {
+  console.log("webex: toggle hide");
+
+  var cl = this.parentElement.classList;
+  if (cl.contains('open')) {
+    cl.remove("open");
+  } else {
+    cl.add("open");
+  }
+}
+
+/* check answers */
+check_func = function() {
+  console.log("webex: check answers");
+
+  var cl = this.parentElement.classList;
+  if (cl.contains('unchecked')) {
+    cl.remove("unchecked");
+    this.innerHTML = "Hide Answers";
+  } else {
+    cl.add("unchecked");
+    this.innerHTML = "Show Answers";
+  }
+}
+
+/* function for checking solveme answers */
+solveme_func = function(e) {
+  console.log("webex: check solveme");
+
+  var real_answers = JSON.parse(this.dataset.answer);
+  var my_answer = this.value;
+  var cl = this.classList;
+  if (cl.contains("ignorecase")) {
+    my_answer = my_answer.toLowerCase();
+  }
+  if (cl.contains("nospaces")) {
+    my_answer = my_answer.replace(/ /g, "")
+  }
+
+  if (my_answer == "") {
+    cl.remove("webex-correct");
+    cl.remove("webex-incorrect");
+  } else if (real_answers.includes(my_answer)) {
+    cl.add("webex-correct");
+    cl.remove("webex-incorrect");
+  } else {
+    cl.add("webex-incorrect");
+    cl.remove("webex-correct");
+  }
+
+  // match numeric answers within a specified tolerance
+  if(this.dataset.tol > 0){
+    var tol = JSON.parse(this.dataset.tol);
+    var matches = real_answers.map(x => Math.abs(x - my_answer) < tol)
+    if (matches.reduce((a, b) => a + b, 0) > 0) {
+      cl.add("webex-correct");
+    } else {
+      cl.remove("webex-correct");
+    }
+  }
+
+  // added regex bit
+  if (cl.contains("regex")){
+    answer_regex = RegExp(real_answers.join("|"))
+    if (answer_regex.test(my_answer)) {
+      cl.add("webex-correct");
+    }
+  }
+
+  update_total_correct();
+}
+
+/* function for checking select answers */
+select_func = function(e) {
+  console.log("webex: check select");
+
+  var cl = this.classList
+
+  /* add style */
+  cl.remove("webex-incorrect");
+  cl.remove("webex-correct");
+  if (this.value == "answer") {
+    cl.add("webex-correct");
+  } else if (this.value != "blank") {
+    cl.add("webex-incorrect");
+  }
+
+  update_total_correct();
+}
+
+/* function for checking radiogroups answers */
+radiogroups_func = function(e) {
+  console.log("webex: check radiogroups");
+
+  var checked_button = document.querySelector('input[name=' + this.id + ']:checked');
+  var cl = checked_button.parentElement.classList;
+  var labels = checked_button.parentElement.parentElement.children;
+
+  /* get rid of styles */
+  for (i = 0; i < labels.length; i++) {
+    labels[i].classList.remove("webex-incorrect");
+    labels[i].classList.remove("webex-correct");
+  }
+
+  /* add style */
+  if (checked_button.value == "answer") {
+    cl.add("webex-correct");
+  } else {
+    cl.add("webex-incorrect");
+  }
+
+  update_total_correct();
+}
+
+window.onload = function() {
+  console.log("webex onload");
+  /* set up solution buttons */
+  var buttons = document.getElementsByTagName("button");
+
+  for (var i = 0; i < buttons.length; i++) {
+    if (buttons[i].parentElement.classList.contains('webex-solution')) {
+      buttons[i].onclick = b_func;
+    }
+  }
+
+  var check_sections = document.getElementsByClassName("webex-check");
+  console.log("check:", check_sections.length);
+  for (var i = 0; i < check_sections.length; i++) {
+    check_sections[i].classList.add("unchecked");
+
+    let btn = document.createElement("button");
+    btn.innerHTML = "Show Answers";
+    btn.classList.add("webex-check-button");
+    btn.onclick = check_func;
+    check_sections[i].appendChild(btn);
+
+    let spn = document.createElement("span");
+    spn.classList.add("webex-total_correct");
+    check_sections[i].appendChild(spn);
+  }
+
+  /* set up webex-solveme inputs */
+  var solveme = document.getElementsByClassName("webex-solveme");
+
+  for (var i = 0; i < solveme.length; i++) {
+    /* make sure input boxes don't auto-anything */
+    solveme[i].setAttribute("autocomplete","off");
+    solveme[i].setAttribute("autocorrect", "off");
+    solveme[i].setAttribute("autocapitalize", "off");
+    solveme[i].setAttribute("spellcheck", "false");
+    solveme[i].value = "";
+
+    /* adjust answer for ignorecase or nospaces */
+    var cl = solveme[i].classList;
+    var real_answer = solveme[i].dataset.answer;
+    if (cl.contains("ignorecase")) {
+      real_answer = real_answer.toLowerCase();
+    }
+    if (cl.contains("nospaces")) {
+      real_answer = real_answer.replace(/ /g, "");
+    }
+    solveme[i].dataset.answer = real_answer;
+
+    /* attach checking function */
+    solveme[i].onkeyup = solveme_func;
+    solveme[i].onchange = solveme_func;
+
+    solveme[i].insertAdjacentHTML("afterend", " <span class='webex-icon'></span>")
+  }
+
+  /* set up radiogroups */
+  var radiogroups = document.getElementsByClassName("webex-radiogroup");
+  for (var i = 0; i < radiogroups.length; i++) {
+    radiogroups[i].onchange = radiogroups_func;
+  }
+
+  /* set up selects */
+  var selects = document.getElementsByClassName("webex-select");
+  for (var i = 0; i < selects.length; i++) {
+    selects[i].onchange = select_func;
+    selects[i].insertAdjacentHTML("afterend", " <span class='webex-icon'></span>")
+  }
+
+  update_total_correct();
+}
+
+</script><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Alternar modo oscuro");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Alternar modo oscuro");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiado");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiado");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script><script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Código desplazable","output":"Salida desplazable"};
+  </script><nav class="page-navigation" aria-label="Página"><div class="nav-page nav-page-previous">
+      <a href="../capitulos/02.html" class="pagination-link" aria-label="Unidad 2. Regresión lineal simple y múltiple">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Unidad 2. Regresión lineal simple y múltiple</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../capitulos/02_2_rls_estimacion.html" class="pagination-link" aria-label="Regresión lineal simple: estimación">
+        <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Regresión lineal simple: estimación</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer"><div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>Estilo adaptado de <a href="https://github.com/ee-unr/programacion-1">Programación 1</a>, de Marcos Prunello y equipo (CC BY 4.0)</p>
+<div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/julianlheureux/aprendizaje-estadistico-1/edit/main/capitulos/02_1_rls_modelo.qmd" class="toc-action"><i class="bi bi-github"></i>Editar esta página</a></li><li><a href="https://github.com/julianlheureux/aprendizaje-estadistico-1/issues/new" class="toc-action"><i class="bi empty"></i>Informar sobre problema</a></li><li><a href="https://github.com/julianlheureux/aprendizaje-estadistico-1/blob/main/capitulos/02_1_rls_modelo.qmd" class="toc-action"><i class="bi empty"></i>Ver el código</a></li></ul></div></div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+</body></html>
