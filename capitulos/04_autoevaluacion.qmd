@@ -1,0 +1,114 @@
+---
+number-sections: false
+---
+
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/autoevaluacion.R")
+```
+
+# Autoevaluación: Diagnóstico del modelo lineal
+
+::: {.info data-latex=""}
+Intentá responder sin volver a los capítulos ni usar R. En la versión web, cada respuesta se marca en el momento y podés desplegar una explicación.
+:::
+
+## Pregunta 1
+
+Si un modelo tiene un $R^2$ de 0,95 y todos sus coeficientes son significativos, no hace falta revisar los supuestos.
+
+`r mcq(c("Verdadero", answer = "Falso"))`
+
+`r hide("Explicación")`
+Los conjuntos de Anscombe muestran que la misma salida puede venir de datos muy distintos. Además, los p-valores solo son confiables si se cumplen los supuestos.
+`r unhide()`
+
+## Pregunta 2
+
+En el gráfico de residuos contra valores ajustados, indicar qué sugiere cada patrón:
+
+- Una curva en forma de U: `r mcq(c(answer = "falta de linealidad", "variancia no constante", "ningún problema"))`.
+- Un embudo que se abre hacia la derecha: `r mcq(c("falta de linealidad", answer = "variancia no constante", "ningún problema"))`.
+- Una banda horizontal sin forma: `r mcq(c("falta de linealidad", "variancia no constante", answer = "ningún problema"))`.
+
+`r hide("Explicación")`
+La curva indica que el modelo se equivoca de manera sistemática en ciertas zonas. El embudo, que la dispersión de los errores crece con la respuesta media. La banda es lo que esperamos cuando se cumplen los supuestos.
+`r unhide()`
+
+## Pregunta 3
+
+El test de Breusch-Pagan de un modelo dio un p-valor de 0,002. Con un nivel de significación del 5%:
+
+`r longmcq(c("No se rechaza H0: la variancia de los errores es constante.", answer = "Se rechaza H0: hay evidencia de que la variancia de los errores no es constante.", "Se rechaza H0: hay evidencia de que la variancia de los errores es constante.", "Se rechaza H0: los errores no son normales."))`
+
+`r hide("Explicación")`
+En las pruebas de diagnóstico, la hipótesis nula es que el supuesto **se cumple**. Un p-valor chico es evidencia en contra del supuesto.
+`r unhide()`
+
+## Pregunta 4
+
+En una regresión simple con $n = 50$ se ajusta la regresión auxiliar de los residuos al cuadrado sobre $x$ y se obtiene un coeficiente de determinación de 0,10. La estadística de Breusch-Pagan vale `r fitb(5)`. Como $\chi^2_{1;\,0{,}95} = 3{,}84$, `r mcq(c(answer = "se rechaza", "no se rechaza"))` la hipótesis de variancia constante.
+
+`r hide("Explicación")`
+$BP = n\,R^2_{aux} = 50 \cdot 0{,}10 = 5$, que es mayor que 3,84.
+`r unhide()`
+
+## Pregunta 5
+
+La estadística de Durbin-Watson de un modelo ajustado con datos diarios vale 0,4. Eso sugiere:
+
+`r longmcq(c("que los errores son independientes.", answer = "autocorrelación positiva: los errores de días seguidos se parecen.", "autocorrelación negativa: los errores de días seguidos tienden a tener signos opuestos.", "que los errores no son normales."))`
+
+`r hide("Explicación")`
+La estadística está entre 0 y 4. Vale alrededor de 2 si no hay autocorrelación, y se acerca a 0 cuando la autocorrelación es positiva.
+`r unhide()`
+
+## Pregunta 6
+
+Una observación tiene un residuo ordinario de 6 y un leverage de 0,25. Su residuo de predicción es `r fitb(8)`.
+
+`r hide("Explicación")`
+$e_{(i)} = e_i/(1 - h_{ii}) = 6/0{,}75 = 8$. Es lo que se equivoca el modelo al predecirla sin haberla usado en el ajuste.
+`r unhide()`
+
+## Pregunta 7
+
+En un modelo con $p = 4$ explicativas y $n = 100$ observaciones, una observación se considera extrema si su leverage supera `r fitb(c("0.1", "0,1", ".1", "0.10", "0,10"))`.
+
+`r hide("Explicación")`
+El punto de corte es $2(p+1)/n = 2 \cdot 5/100 = 0{,}1$.
+`r unhide()`
+
+## Pregunta 8
+
+Completar:
+
+- Una observación con leverage alto y residuo casi nulo es `r mcq(c(answer = "extrema", "un outlier"))` y `r mcq(c("muy influyente", answer = "poco influyente"))`.
+- Una observación con leverage bajo y residuo muy grande es `r mcq(c("extrema", answer = "un outlier"))`.
+- La medida que resume la influencia sobre todos los coeficientes a la vez es `r mcq(c("el leverage", "DFBETAS", answer = "la distancia de Cook"))`.
+
+`r hide("Explicación")`
+El leverage se refiere a las explicativas y el residuo, a la respuesta. La influencia combina las dos cosas: si el residuo es casi nulo, quitar la observación casi no cambia la recta. Los DFBETAS miden la influencia sobre cada coeficiente por separado.
+`r unhide()`
+
+## Pregunta 9
+
+Se encuentra una observación muy influyente. Después de investigar, se confirma que el dato es correcto y pertenece a la población en estudio. ¿Qué conviene hacer?
+
+`r longmcq(c("Eliminarla, porque altera los resultados.", "Reemplazarla por el valor ajustado.", answer = "Conservarla e informar cómo cambian los resultados con y sin ella.", "Conservarla y no mencionarla."))`
+
+`r hide("Explicación")`
+Un dato correcto no se elimina porque moleste. Mostrar los dos análisis permite que quien lee evalúe cuánto dependen las conclusiones de esa observación. También puede ser la señal de que falta algo en el modelo.
+`r unhide()`
+
+## Pregunta 10
+
+En el modelo estimado $\widehat{\ln(y)} = 2 + 0{,}03x$, por cada unidad que aumenta $x$, el valor típico de $y$ aumenta aproximadamente un `r fitb(3)`%.
+
+`r hide("Explicación")`
+El cambio porcentual es $100(e^{0{,}03} - 1) \approx 3{,}05\%$. Cuando el coeficiente es chico, alcanza con multiplicarlo por 100.
+`r unhide()`

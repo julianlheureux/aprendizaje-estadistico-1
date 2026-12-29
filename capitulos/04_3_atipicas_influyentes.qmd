@@ -1,0 +1,329 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/estilo.R")
+```
+
+# Observaciones atípicas e influyentes {#sec-influencia}
+
+::: {.presentacion-capitulo data-latex=""}
+A veces una sola observación cambia las conclusiones de un análisis. En este capítulo vemos cómo detectar las observaciones atípicas, cómo medir su influencia en el modelo y qué hacer cuando aparecen.
+:::
+
+## No todas las observaciones atípicas son iguales
+
+Una inmobiliaria quiere explicar el precio de las viviendas (en miles de dólares) según su superficie (en m²). Tiene datos de 60 viviendas, simulados para este capítulo:
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+viviendas <- read.csv("datos/viviendas.csv")
+modelo <- lm(precio ~ superficie, data = viviendas)
+```
+
+```{r}
+#| include: false
+h <- unname(hatvalues(modelo)); ri <- unname(rstandard(modelo)); te <- unname(rstudent(modelo))
+D <- unname(cooks.distance(modelo)); dff <- unname(dffits(modelo)); dfb <- dfbetas(modelo)
+pr <- unname(resid(modelo)) / (1 - h); e <- unname(resid(modelo)); n <- nrow(viviendas)
+tc <- qt(.975, n - 3); tb <- qt(1 - .025 / n, n - 3)
+m58 <- update(modelo, data = viviendas[-58, ]); m59 <- update(modelo, data = viviendas[-59, ]); m60 <- update(modelo, data = viviendas[-60, ])
+stopifnot(n == 60, identical(which(h > 4 / n), c(58L, 60L)), identical(which(abs(ri) > 3), 59:60),
+          identical(which(abs(te) > tc), 59:60), identical(which(abs(te) > tb), 59:60),
+          identical(which(D > 1), 60L), identical(which(abs(dff) > 2 * sqrt(2 / n)), 59:60),
+          identical(unname(which(abs(dfb[, 2]) > 2 / sqrt(n))), 60L), which.max(abs(pr)) == 60,
+          abs(coef(m60)[2] - summary(modelo)$coef[2, 1]) > .15, sum(D[-60] > .11) == 0)
+b <- unname(coef(modelo)); g <- unname(coef(m60))
+```
+
+```{r}
+#| echo: false
+#| label: fig-viviendas
+#| fig-cap: "Precio y superficie de las 60 viviendas. Los números identifican tres casos especiales."
+#| fig-width: 6.5
+#| fig-height: 4
+ggplot(viviendas, aes(x = superficie, y = precio)) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  geom_point() +
+  geom_point(data = viviendas[58:60, ], colour = naranja, size = 3) +
+  geom_text(data = viviendas[58:60, ], aes(label = id), nudge_x = 14, colour = naranja) +
+  labs(x = "Superficie (m²)", y = "Precio (miles de dólares)")
+```
+
+Hay tres viviendas que se distinguen, pero por motivos diferentes:
+
+- La **58** es mucho más grande que la mayoría, pero su precio está de acuerdo con su tamaño.
+- La **59** tiene una superficie común y un precio demasiado bajo: tiene problemas estructurales.
+- La **60** es una casa de lujo: es muy grande **y** muy cara para su tamaño.
+
+::: {.concepto data-latex=""}
+- Una observación es **extrema** si está alejada del resto en las **explicativas**.
+- Una observación es un ***outlier*** si está alejada en la **respuesta**, dado el valor de sus explicativas.
+- Una observación es **influyente** si al quitarla cambian de manera importante los resultados del modelo.
+:::
+
+Las dos primeras características son señales de alerta. Lo que de verdad importa es la tercera, y por eso el análisis tiene dos etapas: primero **detectar** las observaciones atípicas y después **medir** su influencia.
+
+## Observaciones extremas: el leverage {#sec-leverage}
+
+Los valores ajustados se obtienen multiplicando las respuestas por una matriz que solo depende de las explicativas:
+
+$$
+\hat{\mathbf{y}} = \mathbf{X}\hat{\boldsymbol\beta} = \underbrace{\mathbf{X}(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top}_{\mathbf{H}}\,\mathbf{y}
+$$
+
+A $\mathbf{H}$ se la llama **matriz sombrero**, porque le pone el "sombrero" a $\mathbf{y}$. El elemento $h_{ii}$ de su diagonal es el **leverage** de la observación $i$ (en español, *apalancamiento*): indica cuánto pesa $y_i$ en su propio valor ajustado.
+
+En regresión simple tiene una expresión sencilla:
+
+$$
+h_{ii} = \frac{1}{n} + \frac{(x_i - \bar{x})^2}{\sum_{k=1}^{n}(x_k - \bar{x})^2}
+$$
+
+Cuanto más lejos está $x_i$ de la media, mayor es el leverage. La respuesta no interviene.
+
+::: {.concepto data-latex=""}
+En un modelo con ordenada al origen, el leverage cumple que $1/n \leq h_{ii} \leq 1$ y $\sum h_{ii} = p + 1$. Por lo tanto, su promedio es $(p+1)/n$.
+
+Consideramos que la observación $i$ es **extrema** si su leverage supera el doble del promedio:
+
+$$
+h_{ii} > \frac{2(p+1)}{n}
+$$
+:::
+
+::: {.ejemplo data-latex=""}
+Con $p = 1$ y $n = 60$, el punto de corte es $2 \cdot 2/60 = `r numm(4 / 60, 3)`$:
+
+```{r}
+viviendas <- viviendas |>
+  mutate(leverage = hatvalues(modelo))
+
+viviendas |>
+  filter(leverage > 2 * 2 / 60)
+```
+
+Las viviendas 58 y 60 son extremas. La 59 no: su superficie es común.
+:::
+
+::: {.info data-latex=""}
+Con varias explicativas, el leverage detecta **combinaciones** poco frecuentes, aunque cada valor por separado sea normal. Por eso también sirve para reconocer una extrapolación, algo que con muchas variables no se ve en un gráfico.
+:::
+
+## Outliers: los residuos {#sec-outliers}
+
+En el @sec-residuos vimos el residuo estudentizado internamente, $r_i = e_i/\sqrt{CME(1-h_{ii})}$. Tiene un inconveniente: un *outlier* tira de la recta hacia él y además agranda el $CME$, así que se disimula a sí mismo. La solución es evaluar cada observación con un modelo que **no la haya usado**.
+
+### Residuo de predicción (PRESS) {.unnumbered}
+
+Quitamos la observación $i$, ajustamos el modelo con las $n-1$ restantes y la predecimos. Llamamos $\hat{y}_{(i)}$ a esa predicción:
+
+$$
+e_{(i)} = y_i - \hat{y}_{(i)} = \frac{e_i}{1 - h_{ii}}
+$$
+
+La segunda igualdad es muy práctica: no hace falta ajustar $n$ modelos. También muestra que el residuo de predicción es siempre mayor o igual, en valor absoluto, que el ordinario, y que la diferencia crece con el leverage.
+
+::: {.ejemplo data-latex=""}
+Lo comprobamos con la vivienda 60, primero ajustando el modelo sin ella y después con la fórmula:
+
+```{r}
+sin_60 <- lm(precio ~ superficie, data = viviendas[-60, ])
+viviendas$precio[60] - predict(sin_60, newdata = viviendas[60, ])
+
+resid(modelo)[60] / (1 - hatvalues(modelo)[60])
+```
+
+El residuo ordinario es de `r num(e[60], 1)` miles de dólares. El modelo que no la conoce se equivoca bastante más.
+:::
+
+En R, los residuos de predicción se obtienen con `rstandard(modelo, type = "predictive")`. La suma de sus cuadrados se llama **PRESS** y mide la capacidad predictiva del modelo. Volvemos a esta idea en la Unidad 5.
+
+### Residuo estudentizado externamente {.unnumbered}
+
+Si escalamos el residuo de predicción, usando el $CME$ del modelo sin la observación $i$, obtenemos el residuo más adecuado para detectar *outliers*.
+
+::: {.concepto data-latex=""}
+El **residuo estudentizado externamente** es:
+
+$$
+t_i = \frac{e_i}{\sqrt{CME_{(i)}\,(1 - h_{ii})}} \sim t_{n-p-2}
+$$
+
+si se cumplen los supuestos. Es un posible *outlier* toda observación con $|t_i| > t_{n-p-2;\,1-\alpha/2}$.
+:::
+
+Los grados de libertad son $n-p-2$ y no $n-p-1$ porque el $CME_{(i)}$ se calcula con una observación menos.
+
+::: {.ejemplo data-latex=""}
+Con $n - p - 2 = 57$ grados de libertad, el valor crítico es $`r numm(tc)`$:
+
+```{r}
+viviendas <- viviendas |>
+  mutate(
+    est_interno = rstandard(modelo),
+    est_externo = rstudent(modelo)
+  )
+
+viviendas |>
+  filter(abs(est_externo) > qt(0.975, df = 57)) |>
+  select(id, superficie, precio, est_interno, est_externo)
+```
+
+Las viviendas 59 y 60 son *outliers* con los dos criterios. En la 60, el residuo externo es bastante mayor que el interno: al quitarla, el $CME$ baja mucho.
+:::
+
+::: {.info data-latex=""}
+Con $\alpha = 0{,}05$, alrededor del 5% de las observaciones va a superar el valor crítico **aunque no haya ningún problema**. En una muestra de 400 son unas 20. Es el mismo inconveniente de las comparaciones múltiples. Una solución conservadora es la corrección de Bonferroni, que usa $\alpha/n$ en lugar de $\alpha$. En nuestro ejemplo el valor crítico pasa a ser `r num(tb)`, y las dos viviendas siguen siendo *outliers*.
+:::
+
+### Resumen de los residuos {.unnumbered}
+
+| Residuo | Fórmula | Escalado | En R |
+|:-------------------|:------------------------:|:----------:|:------------------------------|
+| Ordinario | $e_i = y_i - \hat{y}_i$ | No | `resid(modelo)` |
+| Estandarizado | $e_i/\sqrt{CME}$ | Sí | `resid(modelo) / sigma(modelo)` |
+| Estudentizado interno | $e_i/\sqrt{CME(1-h_{ii})}$ | Sí | `rstandard(modelo)` |
+| De predicción | $e_i/(1-h_{ii})$ | No | `rstandard(modelo, type = "predictive")` |
+| Estudentizado externo | $e_i/\sqrt{CME_{(i)}(1-h_{ii})}$ | Sí | `rstudent(modelo)` |
+
+## ¿Son influyentes?
+
+Una observación es influyente si el modelo cambia cuando la quitamos. Hay tres medidas, según qué cambio nos interese.
+
+### Sobre su valor ajustado: DFFITS {.unnumbered}
+
+Mide cuánto cambia el valor ajustado de la observación $i$, en unidades de su error estándar:
+
+$$
+DFFITS_i = \frac{\hat{y}_i - \hat{y}_{(i)}}{\sqrt{CME_{(i)}\,h_{ii}}} = t_i\sqrt{\frac{h_{ii}}{1-h_{ii}}}
+$$
+
+La segunda expresión muestra que combina las dos cosas que vimos antes: ser *outlier* ($t_i$) y ser extrema ($h_{ii}$).
+
+### Sobre cada coeficiente: DFBETAS {.unnumbered}
+
+Mide cuánto cambia el coeficiente $\hat\beta_j$, también en unidades de su error estándar:
+
+$$
+DFBETAS_{j(i)} = \frac{\hat\beta_j - \hat\beta_{j(i)}}{\sqrt{CME_{(i)}\,C_{jj}}}
+$$
+
+donde $C_{jj}$ es el elemento de la diagonal de $(\mathbf{X}^\top\mathbf{X})^{-1}$ que corresponde a $\beta_j$. Hay un valor por observación **y por coeficiente**.
+
+### Sobre todos los coeficientes juntos: distancia de Cook {.unnumbered}
+
+$$
+D_i = \frac{e_i^2}{(p+1)\,CME}\cdot\frac{h_{ii}}{(1-h_{ii})^2} = \frac{r_i^2}{p+1}\cdot\frac{h_{ii}}{1-h_{ii}}
+$$
+
+::: {.concepto data-latex=""}
+Valores de referencia para considerar influyente a la observación $i$:
+
+| Medida | Muestras chicas | Muestras grandes |
+|:--|:--:|:--:|
+| $\lvert DFFITS_i \rvert$ | mayor que 1 | mayor que $2\sqrt{(p+1)/n}$ |
+| $\lvert DFBETAS_{j(i)} \rvert$ | mayor que 1 | mayor que $2/\sqrt{n}$ |
+| $D_i$ | mayor que 1 | mayor que 1 |
+:::
+
+Son orientaciones, no pruebas de hipótesis. Además de comparar con el valor de referencia, hay que mirar si alguna observación se destaca **del resto**.
+
+::: {.ejemplo data-latex=""}
+Calculamos las tres medidas para las viviendas que llamaron la atención. Los valores de referencia para muestras grandes son $2\sqrt{2/60} = `r numm(2 * sqrt(2 / 60))`$ para DFFITS y $2/\sqrt{60} = `r numm(2 / sqrt(60))`$ para DFBETAS:
+
+```{r}
+viviendas |>
+  mutate(
+    dffits = dffits(modelo),
+    dfbeta_0 = dfbetas(modelo)[, 1],
+    dfbeta_1 = dfbetas(modelo)[, 2],
+    cook = cooks.distance(modelo)
+  ) |>
+  filter(id >= 58) |>
+  select(id, dffits, dfbeta_0, dfbeta_1, cook)
+```
+
+- La **58** no supera ningún valor de referencia: es extrema, pero no influyente.
+- La **59** supera el de DFFITS y el de la ordenada, pero no el de la pendiente, y su distancia de Cook es chica: influye poco.
+- La **60** supera todos, y con mucha diferencia: es muy influyente.
+:::
+
+### Todo en un gráfico {.unnumbered}
+
+El **gráfico de influencia** muestra el leverage en el eje horizontal, el residuo estudentizado externamente en el vertical y la distancia de Cook en el tamaño de los puntos:
+
+```{r}
+#| label: fig-influencia
+#| fig-cap: "Gráfico de influencia. Las líneas verticales marcan el doble y el triple del leverage promedio."
+#| fig-width: 6.5
+#| fig-height: 4
+viviendas |>
+  mutate(cook = cooks.distance(modelo)) |>
+  ggplot(aes(x = leverage, y = est_externo)) +
+  geom_hline(yintercept = c(-2, 0, 2), colour = "grey65", linetype = 2) +
+  geom_vline(xintercept = c(2, 3) * 2 / 60, colour = "grey65", linetype = 2) +
+  geom_point(aes(size = cook), alpha = 0.5) +
+  geom_text(data = filter(viviendas, id >= 58), aes(label = id), nudge_x = 0.011) +
+  scale_size_area(max_size = 14) +
+  expand_limits(y = 9) +
+  labs(x = "Leverage", y = "Residuo estudentizado externo",
+       size = "Distancia\nde Cook")
+```
+
+Las observaciones peligrosas son las que están a la derecha **y** lejos del cero. La función `influencePlot()` del paquete `car` hace un gráfico similar.
+
+### El impacto en el modelo {.unnumbered}
+
+Las medidas alertan, pero la mejor manera de mostrar la influencia es comparar el modelo con y sin la observación:
+
+```{r}
+#| include: false
+fila <- function(m) c(coef(m), summary(m)$r.squared, sigma(m))
+tt <- rbind(fila(modelo), fila(m58), fila(m59), fila(m60))
+nn <- function(i) paste(num(tt[i, 1], 1), num(tt[i, 2]), num(tt[i, 3]), num(tt[i, 4], 1), sep = " | ")
+```
+
+| Datos | $\hat\beta_0$ | $\hat\beta_1$ | $R^2$ | $EER$ |
+|:--|--:|--:|--:|--:|
+| Todas | `r nn(1)` |
+| Sin la 58 | `r nn(2)` |
+| Sin la 59 | `r nn(3)` |
+| Sin la 60 | `r nn(4)` |
+
+Sin la casa de lujo, cada metro cuadrado más se asocia con un aumento de `r num(1000 * g[2], 0)` dólares en el precio medio, en lugar de `r num(1000 * b[2], 0)`. Una sola vivienda entre 60 cambia la pendiente un `r num(100 * (b[2] - g[2]) / g[2], 0)`%.
+
+::: {.ejercicio data-latex=""}
+Quitá las viviendas 59 y 60 a la vez y repetí el diagnóstico completo, incluidos los supuestos del @sec-residuos. ¿Qué cambió respecto del modelo con todos los datos?
+:::
+
+## ¿Qué hacemos con ellas? {#sec-que-hacer}
+
+**Nunca** se elimina una observación solo porque molesta. Primero hay que investigar de dónde viene:
+
+1. **¿Es un error?** Puede ser una falla del instrumento o un dato mal cargado. Si se puede, se corrige; si no, se elimina.
+2. **¿Pertenece a otra población?** Si el estudio es sobre viviendas estándar, una casa de lujo puede quedar afuera. En ese caso hay que decirlo: las conclusiones ya no valen para las casas de lujo.
+3. **¿Es un dato correcto?** Entonces se queda. Puede ser la observación más interesante del estudio, o la señal de que falta algo en el modelo: una explicativa, una interacción o una transformación.
+
+::: {.concepto data-latex=""}
+Si una observación influyente es correcta, conviene **informar los resultados con y sin ella**. Si las conclusiones no cambian, están respaldadas por el conjunto de los datos. Si cambian, quien lee tiene que saberlo.
+:::
+
+Otra posibilidad es la **regresión robusta**, un método de estimación que les da menos peso a las observaciones con residuos grandes. Así no hay que elegir entre incluirlas o sacarlas. En R se puede ajustar con la función `rlm()` del paquete `MASS`.
+
+::: {.info data-latex=""}
+Después de quitar una observación hay que volver a hacer el diagnóstico: pueden aparecer otras que estaban ocultas. Pero no conviene seguir quitando hasta que no quede ninguna, porque siempre habrá una observación más alejada que las demás.
+:::
+
+## Para cerrar
+
+- **Leverage** alto: la observación es extrema en las explicativas.
+- **Residuo estudentizado** grande: la observación es un *outlier*.
+- **DFFITS, DFBETAS y distancia de Cook**: miden si la observación cambia el modelo.
+- Ser atípica no implica ser influyente. La influencia aparece, sobre todo, cuando se combinan leverage alto y residuo grande.
+- La decisión sobre qué hacer depende del **origen** del dato, no de una fórmula.

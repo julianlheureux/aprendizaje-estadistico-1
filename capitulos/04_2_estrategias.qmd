@@ -1,0 +1,205 @@
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+```{r}
+#| include: false
+source("R/estilo.R")
+```
+
+# Qué hacer si no se cumplen los supuestos {#sec-estrategias}
+
+::: {.presentacion-capitulo data-latex=""}
+Encontrar un problema en el diagnóstico no obliga a descartar el modelo. En este capítulo vemos las correcciones más comunes: agregar términos, transformar la respuesta o cambiar el método de estimación.
+:::
+
+## Primero, la forma del modelo
+
+El orden importa. Una ecuación mal planteada puede hacer que la variancia parezca no constante y que los residuos no parezcan normales. Por eso empezamos por la **linealidad** y, después de cada cambio, repetimos el diagnóstico completo.
+
+En el @sec-residuos el modelo de ventas con TV y radio mostró una curva. Agregamos los dos términos que faltaban: la interacción y el cuadrado de la TV.
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+publicidad <- read.csv("datos/Advertising.csv") |>
+  select(tv = TV, radio, ventas = sales)
+
+aditivo <- lm(ventas ~ tv + radio, data = publicidad)
+interaccion <- lm(ventas ~ tv * radio, data = publicidad)
+cuadratico <- lm(ventas ~ tv * radio + I(tv^2), data = publicidad)
+
+anova(interaccion, cuadratico)
+```
+
+```{r}
+#| include: false
+f <- function(m) c(summary(m)$adj.r.squared, sigma(m))
+fa <- f(aditivo); fi <- f(interaccion); fc <- f(cuadratico); av <- anova(interaccion, cuadratico)
+bc <- coef(cuadratico)
+bp <- function(m) { a <- summary(lm(resid(m)^2 ~ model.matrix(m)[, -1]))$r.squared * nobs(m)
+  c(a, pchisq(a, length(coef(m)) - 1, lower.tail = FALSE)) }
+stopifnot(av[["Pr(>F)"]][2] < 1e-4, bc["I(tv^2)"] < 0, fc[1] > fi[1], fi[1] > fa[1],
+          which.min(rstandard(cuadratico)) == 131, bp(cuadratico)[2] < .01)
+```
+
+El test F parcial rechaza la hipótesis de que el término cuadrático no aporta. La mejora también se ve en las medidas de ajuste:
+
+| Modelo | $R^2_{aj}$ | $EER$ |
+|:--|--:|--:|
+| TV y radio | `r num(fa[1], 3)` | `r num(fa[2], 3)` |
+| Con interacción | `r num(fi[1], 3)` | `r num(fi[2], 3)` |
+| Con interacción y TV al cuadrado | `r num(fc[1], 3)` | `r num(fc[2], 3)` |
+
+```{r}
+#| echo: false
+#| label: fig-correccion-publicidad
+#| fig-cap: "Residuos contra valores ajustados antes y después de agregar los términos."
+#| fig-width: 7
+#| fig-height: 3
+mo <- c("TV y radio", "Con interacción y TV al cuadrado")
+r2 <- rbind(data.frame(modelo = mo[1], x = fitted(aditivo), e = resid(aditivo)),
+            data.frame(modelo = mo[2], x = fitted(cuadratico), e = resid(cuadratico)))
+r2$modelo <- factor(r2$modelo, levels = mo)
+ggplot(r2, aes(x = x, y = e)) +
+  geom_hline(yintercept = 0, colour = gris, linetype = 2) +
+  geom_point(alpha = 0.7, size = 1.4) +
+  facet_wrap(~ modelo) +
+  labs(x = "Valores ajustados", y = "Residuos")
+```
+
+La curva desapareció casi por completo y los residuos son mucho más chicos. Quedan unos pocos mercados mal ajustados, con residuos negativos grandes: son observaciones atípicas, el tema del @sec-influencia. El diagnóstico rara vez termina en un solo paso.
+
+::: {.info data-latex=""}
+Dentro de una fórmula, `^` tiene otro significado. Para elevar al cuadrado hay que escribir `I(tv^2)`.
+:::
+
+::: {.concepto data-latex=""}
+Un modelo con términos cuadráticos **sigue siendo lineal**, porque es lineal en los *coeficientes*: $x^2$ es una explicativa más. Pero el coeficiente de $x$ ya no se puede interpretar solo, porque no es posible aumentar $x$ y dejar $x^2$ constante.
+:::
+
+Por el principio de jerarquía, si incluimos $x^2$ también dejamos $x$, aunque su p-valor sea alto.
+
+## Transformar la respuesta {#sec-transformar}
+
+Si la variancia crece con la media, una transformación de $Y$ puede corregirla. Las más usadas son:
+
+| Transformación | Cuándo probarla |
+|:--------------|:-----------------------------|
+| $\sqrt{y}$ | Conteos, o variancia que crece en forma proporcional a la media. |
+| $\ln(y)$ | Respuestas positivas con un rango muy amplio, como precios o ingresos, en las que el **desvío** crece en forma proporcional a la media. |
+| $1/y$ | Respuestas positivas agrupadas cerca del cero, con algunos valores muy grandes. |
+
+::: {.ejemplo data-latex=""}
+La base `cars`, incluida en R, tiene la velocidad de 50 autos y la distancia que necesitaron para frenar, medidas en la década de 1920. Las pasamos a km/h y metros, y comparamos el modelo original con uno para la raíz cuadrada de la distancia:
+
+```{r}
+frenado <- cars |>
+  transmute(velocidad = speed * 1.609, distancia = dist * 0.3048)
+
+original <- lm(distancia ~ velocidad, data = frenado)
+con_raiz <- lm(sqrt(distancia) ~ velocidad, data = frenado)
+
+coef(summary(con_raiz))
+```
+:::
+
+```{r}
+#| include: false
+b <- unname(coef(con_raiz)); y80 <- (b[1] + 25 * b[2])^2
+so <- shapiro.test(resid(original))$p.value; sr <- shapiro.test(resid(con_raiz))$p.value
+bo <- bp(original)[2]; br <- bp(con_raiz)[2]
+stopifnot(so < .05, sr > .05, bo > .05, bo < .1, br > .5)
+```
+
+```{r}
+#| echo: false
+#| label: fig-frenado
+#| fig-cap: "Residuos contra valores ajustados para la distancia de frenado y para su raíz cuadrada."
+#| fig-width: 7
+#| fig-height: 3
+mo <- c("Distancia", "Raíz de la distancia")
+r3 <- rbind(data.frame(modelo = mo[1], x = fitted(original), e = rstandard(original)),
+            data.frame(modelo = mo[2], x = fitted(con_raiz), e = rstandard(con_raiz)))
+ggplot(r3, aes(x = x, y = e)) +
+  geom_hline(yintercept = 0, colour = gris, linetype = 2) +
+  geom_point(size = 1.6) +
+  facet_wrap(~ modelo, scales = "free_x") +
+  labs(x = "Valores ajustados", y = "Residuos estudentizados")
+```
+
+Con la distancia original, los residuos se dispersan más para los valores ajustados grandes. Con la raíz, la banda es más pareja. Las pruebas acompañan lo que vemos:
+
+| p-valor | Distancia | Raíz de la distancia |
+|:--|--:|--:|
+| Breusch-Pagan | `r num(bo, 3)` | `r num(br, 3)` |
+| Shapiro-Wilk | `r num(so, 3)` | `r num(sr, 3)` |
+
+Con el modelo original se rechaza la normalidad, y el p-valor de Breusch-Pagan es bajo aunque no llegue a rechazar al 5%. Con la raíz no se rechaza ninguno de los dos supuestos.
+
+### ¿Cómo se interpreta un modelo transformado? {.unnumbered}
+
+Los coeficientes ahora hablan de $\sqrt{y}$, que no es fácil de explicar. Para comunicar resultados conviene volver a la escala original.
+
+::: {.ejemplo data-latex=""}
+Para un auto que circula a 25 km/h, el modelo estima $`r numm(b[1], 3)` + `r numm(b[2], 4)` \cdot 25 = `r numm(b[1] + 25 * b[2], 2)`$. Elevamos al cuadrado: $`r numm(b[1] + 25 * b[2], 2)`^2 \approx `r numm(y80, 1)`$ metros.
+
+Con los intervalos hacemos lo mismo, elevando al cuadrado cada extremo:
+
+```{r}
+nuevo <- data.frame(velocidad = 25)
+predict(con_raiz, newdata = nuevo, interval = "prediction")^2
+```
+:::
+
+El logaritmo tiene una ventaja: sus coeficientes se interpretan como cambios **porcentuales**.
+
+::: {.concepto data-latex=""}
+Si $\ln(y_i) = \beta_0 + \beta_1x_i + \varepsilon_i$, por cada unidad que aumenta $x$ la respuesta típica se multiplica por $e^{\beta_1}$. Es decir, cambia un
+
+$$
+100\,(e^{\beta_1} - 1)\%
+$$
+
+Cuando $\beta_1$ es chico, ese porcentaje es aproximadamente $100\,\beta_1$.
+:::
+
+Por ejemplo, si para el logaritmo de un salario el coeficiente de los años de experiencia es 0,05, cada año más se asocia con un salario $100(e^{0{,}05} - 1) \approx `r numm(100 * (exp(.05) - 1), 1)`\%$ mayor.
+
+::: {.info data-latex=""}
+- El $R^2$ y el $EER$ de un modelo para $y$ **no se pueden comparar** con los de un modelo para $\sqrt{y}$ o $\ln(y)$: están midiendo la variabilidad de respuestas distintas.
+- Al volver a la escala original, lo que obtenemos es una estimación de la **mediana** de $Y$, no de la media. Con distribuciones asimétricas, la media es mayor.
+- $\ln(y)$ exige que todos los valores sean positivos.
+:::
+
+::: {.ejercicio data-latex=""}
+Ajustá el modelo para $\ln(\text{distancia})$ y repetí el diagnóstico. ¿Mejora al de la raíz cuadrada? ¿Aparece alguna observación atípica que antes no estaba?
+:::
+
+## Transformar una explicativa
+
+Si el único problema es una curva y la variancia parece constante, es mejor transformar $X$ y dejar $Y$ como está: así no alteramos la distribución de los errores. Además de $x^2$, son comunes $\ln(x)$ y $\sqrt{x}$ para relaciones que crecen cada vez más despacio.
+
+## Otras estrategias
+
+No siempre alcanza con transformar, y a veces no conviene. Estas son algunas alternativas, que mencionamos para saber que existen:
+
+- **Mínimos cuadrados ponderados.** Si sabemos qué observaciones son menos precisas, les damos menos peso en el ajuste. En R se usa el argumento `weights` de `lm()`.
+- **Errores estándares robustos.** Se conservan los coeficientes de mínimos cuadrados y se corrigen los errores estándares para que sean válidos aunque la variancia no sea constante.
+- ***Bootstrap*.** Permite construir intervalos sin suponer normalidad, remuestreando los datos.
+- **Regresión robusta.** Reduce la influencia de las observaciones atípicas. La retomamos en el @sec-influencia.
+- **Modelos para datos correlacionados.** Si las observaciones no son independientes, hay que incorporar esa dependencia, como hacen los modelos de series de tiempo o para datos longitudinales.
+- **Otros modelos.** Si la respuesta es un conteo o una categoría, los modelos lineales generalizados de la Unidad 6 son más adecuados que forzar una transformación.
+
+## Para cerrar
+
+| Problema | Qué probar |
+|:----------------|:-------------------------------------|
+| Falta de linealidad | Términos cuadráticos o interacciones, transformar $X$, modelos más flexibles (Unidad 7) |
+| Variancia no constante | Transformar $Y$, mínimos cuadrados ponderados, errores estándares robustos |
+| Falta de normalidad | Corregir primero la forma del modelo; transformar $Y$, *bootstrap* |
+| Falta de independencia | Modelos que incorporen la correlación |
+
+Después de cualquier cambio hay que **repetir el diagnóstico**. Y si dos modelos cumplen los supuestos de manera parecida, preferimos el más fácil de interpretar.

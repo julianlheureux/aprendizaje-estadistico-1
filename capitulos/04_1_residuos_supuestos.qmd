@@ -2,14 +2,481 @@
 \thispagestyle{primerapagina}
 ```
 
-# Residuos y evaluación de supuestos
+```{r}
+#| include: false
+source("R/estilo.R")
+```
 
-::: {.en-construccion data-latex=""}
-Capítulo en construcción.
+# Residuos y evaluación de supuestos {#sec-residuos}
+
+::: {.presentacion-capitulo data-latex=""}
+Los intervalos y las pruebas que usamos hasta ahora valen si se cumplen los supuestos del modelo. En este capítulo aprendemos a revisarlos con los residuos, mediante gráficos y pruebas de hipótesis.
 :::
 
-Temas previstos:
+## ¿Por qué hace falta un diagnóstico?
 
-- Definición de residuo.
-- Evaluación de supuestos con predictores cuantitativos y cualitativos.
-- Implicancias del incumplimiento y estrategias para abordarlo.
+En 1973, el estadístico Francis Anscombe inventó cuatro conjuntos de datos, que vienen incluidos en R con el nombre `anscombe`. Ajustamos una recta a cada uno:
+
+```{r}
+#| include: false
+aj <- lapply(1:4, function(k) lm(anscombe[[k + 4]] ~ anscombe[[k]]))
+an <- sapply(aj, function(m) c(coef(m), summary(m)$r.squared, coef(summary(m))[2, 4]))
+stopifnot(all(abs(an[1, ] - 3) < .01), all(abs(an[2, ] - .5) < .001), all(round(an[3, ], 2) == .67))
+```
+
+| Conjunto | $\hat\beta_0$ | $\hat\beta_1$ | $R^2$ | p-valor de la pendiente |
+|:--|--:|--:|--:|--:|
+| 1 | `r num(an[1, 1])` | `r num(an[2, 1])` | `r num(an[3, 1])` | `r num(an[4, 1], 4)` |
+| 2 | `r num(an[1, 2])` | `r num(an[2, 2])` | `r num(an[3, 2])` | `r num(an[4, 2], 4)` |
+| 3 | `r num(an[1, 3])` | `r num(an[2, 3])` | `r num(an[3, 3])` | `r num(an[4, 3], 4)` |
+| 4 | `r num(an[1, 4])` | `r num(an[2, 4])` | `r num(an[3, 4])` | `r num(an[4, 4], 4)` |
+
+Si solo miramos la salida, los cuatro parecen el mismo problema. Pero los datos son estos:
+
+```{r}
+#| echo: false
+#| label: fig-anscombe
+#| fig-cap: "Los cuatro conjuntos de datos de Anscombe, con su recta de mínimos cuadrados."
+#| fig-width: 6.5
+#| fig-height: 4.6
+ans <- do.call(rbind, lapply(1:4, function(k)
+  data.frame(conjunto = paste("Conjunto", k), x = anscombe[[k]], y = anscombe[[k + 4]])))
+ggplot(ans, aes(x = x, y = y)) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, fullrange = TRUE) +
+  geom_point(size = 2) +
+  facet_wrap(~ conjunto)
+```
+
+La recta solo es razonable para el primero. En el segundo la relación es curva; en el tercero, un punto desvía la recta; en el cuarto, la pendiente depende por completo de una sola observación.
+
+::: {.concepto data-latex=""}
+Un $R^2$ alto y coeficientes significativos **no garantizan** que el modelo sea adecuado. El **diagnóstico** es la etapa en la que revisamos los supuestos y buscamos observaciones problemáticas, antes de sacar conclusiones.
+:::
+
+Modelar es un proceso iterativo: ajustamos, diagnosticamos, corregimos y volvemos a ajustar.
+
+### Los supuestos {.unnumbered}
+
+Recordemos el modelo de regresión lineal múltiple:
+
+$$
+y_i = \beta_0 + \beta_1x_{i1} + \dots + \beta_px_{ip} + \varepsilon_i, \qquad \varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)
+$$
+
+Esta expresión contiene cuatro supuestos:
+
+1. **Linealidad**: la respuesta media es la que indica la ecuación, y por eso $E(\varepsilon_i) = 0$ para cualquier valor de las explicativas.
+2. **Homocedasticidad**: la variancia de los errores es constante, $V(\varepsilon_i) = \sigma^2$.
+3. **Normalidad**: los errores tienen distribución normal.
+4. **Independencia**: el error de una observación no aporta información sobre el de otra.
+
+No todos tienen las mismas consecuencias:
+
+| Si falla... | ¿Qué se ve afectado? |
+|:-----------|:----------------------------|
+| Linealidad | Todo: el modelo describe mal la relación, así que coeficientes y predicciones quedan sesgados. |
+| Homocedasticidad | Los errores estándares, y con ellos las pruebas y los intervalos. Los coeficientes siguen siendo insesgados. |
+| Independencia | Lo mismo que en el caso anterior. Los errores estándares suelen quedar demasiado chicos. |
+| Normalidad | Las pruebas y los intervalos en muestras **chicas**. En muestras grandes importa menos, salvo para los intervalos de predicción. |
+
+## Los residuos {#sec-tipos-residuos}
+
+Los supuestos hablan de los errores $\varepsilon_i$, que no se observan. Lo que tenemos son los **residuos ordinarios**, la diferencia entre lo observado y lo que estima el modelo:
+
+$$
+e_i = y_i - \hat{y}_i
+$$
+
+Un residuo positivo indica que el modelo **subestimó** esa observación; uno negativo, que la **sobreestimó**. Ya sabemos que suman cero.
+
+En este capítulo trabajamos con los datos de publicidad. Empezamos por la regresión de las ventas sobre la inversión en TV:
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+publicidad <- read.csv("datos/Advertising.csv") |>
+  select(tv = TV, radio, periodico = newspaper, ventas = sales)
+
+modelo <- lm(ventas ~ tv, data = publicidad)
+
+publicidad <- publicidad |>
+  mutate(ajustado = fitted(modelo), residuo = resid(modelo))
+
+summary(publicidad$residuo)
+```
+
+```{r}
+#| include: false
+e <- resid(modelo); s1 <- sigma(modelo); k <- which.min(e); hh <- hatvalues(modelo)
+stopifnot(max(abs(rstandard(modelo))) < 3, all.equal(unname(rstandard(modelo)), unname(e / (s1 * sqrt(1 - hh)))))
+```
+
+El residuo más chico es de `r num(min(e))`: en ese mercado se vendieron unas `r num(-1000 * min(e), 0)` unidades menos que lo estimado. ¿Es mucho? Depende de la escala de los datos. Para responder conviene **escalar** los residuos.
+
+### Residuo estandarizado {.unnumbered}
+
+La primera idea es dividir por la estimación de $\sigma$:
+
+$$
+d_i = \frac{e_i}{\sqrt{CME}}
+$$
+
+El problema es que, aunque los errores tengan todos la misma variancia, los residuos no. Se puede demostrar que:
+
+$$
+V(e_i) = \sigma^2(1 - h_{ii})
+$$
+
+donde $h_{ii}$ es el **leverage** de la observación $i$, un número entre 0 y 1 que mide qué tan alejada está del centro de las explicativas. Lo estudiamos en el @sec-influencia. Por ahora alcanza con la idea: los puntos alejados atraen a la recta y, por eso, sus residuos varían menos.
+
+### Residuo estudentizado internamente {.unnumbered}
+
+Dividimos cada residuo por **su propio** desvío estimado.
+
+::: {.concepto data-latex=""}
+El **residuo estudentizado internamente** es:
+
+$$
+r_i = \frac{e_i}{\sqrt{CME\,(1-h_{ii})}}
+$$
+
+Su variancia es aproximadamente 1. Si $|r_i| > 3$, la observación se considera atípica.
+:::
+
+::: {.info data-latex=""}
+**Atención con los nombres.** En R, `rstandard()` devuelve los residuos estudentizados **internamente**, y `rstudent()`, los estudentizados **externamente**, que vemos en el @sec-influencia. Para el residuo estandarizado $d_i$ no hay función: se calcula con `resid(modelo) / sigma(modelo)`.
+:::
+
+```{r}
+publicidad <- publicidad |>
+  mutate(
+    estandarizado = residuo / sigma(modelo),
+    estudentizado = rstandard(modelo)
+  )
+
+publicidad |>
+  select(ventas, ajustado, residuo, estandarizado, estudentizado) |>
+  slice_min(residuo, n = 3)
+```
+
+Con 200 observaciones, los dos últimos casi coinciden. Ninguno supera 3 en valor absoluto. En muestras chicas, o con puntos muy alejados, la diferencia puede ser importante.
+
+## Linealidad y variancia constante {#sec-residuos-ajustados}
+
+El gráfico más útil del diagnóstico es el de **residuos contra valores ajustados**. Si el modelo es adecuado, los puntos forman una banda horizontal alrededor del cero, sin ningún patrón. La @fig-patrones muestra esa situación y las dos fallas más comunes.
+
+```{r}
+#| echo: false
+#| label: fig-patrones
+#| fig-cap: "Residuos contra valores ajustados con datos simulados. A la izquierda, sin problemas; en el centro, falta de linealidad; a la derecha, variancia no constante."
+#| fig-width: 7.5
+#| fig-height: 2.7
+set.seed(2027)
+z <- runif(120, 0, 10); u <- rnorm(120)
+tipos <- c("Sin patrón", "Curva", "Embudo")
+pat <- rbind(
+  data.frame(tipo = tipos[1], x = z, e = u),
+  data.frame(tipo = tipos[2], x = z, e = (z - 5)^2 / 5 - 1.7 + 0.6 * u),
+  data.frame(tipo = tipos[3], x = z, e = u * (0.2 + 0.2 * z)))
+pat$tipo <- factor(pat$tipo, levels = tipos)
+ggplot(pat, aes(x = x, y = e)) +
+  geom_hline(yintercept = 0, colour = gris, linetype = 2) +
+  geom_point(size = 1.3) +
+  facet_wrap(~ tipo) +
+  labs(x = "Valores ajustados", y = "Residuos") +
+  theme(axis.text = element_blank())
+```
+
+- Una **curva** indica falta de linealidad: hay zonas donde el modelo siempre subestima y otras donde siempre sobreestima.
+- Un **embudo** indica variancia no constante: los residuos se dispersan más a medida que cambia el valor ajustado.
+- Un punto muy separado del resto es una posible observación atípica.
+
+Hacemos el gráfico para nuestro modelo:
+
+```{r}
+#| label: fig-residuos-tv
+#| fig-cap: "Residuos contra valores ajustados del modelo de ventas según TV."
+#| fig-width: 6
+#| fig-height: 3.5
+ggplot(publicidad, aes(x = ajustado, y = estudentizado)) +
+  geom_hline(yintercept = 0, colour = "grey65", linetype = 2) +
+  geom_point(alpha = 0.7) +
+  labs(x = "Valores ajustados", y = "Residuos estudentizados")
+```
+
+Es un embudo muy claro: en los mercados con poca inversión en TV las ventas son parecidas entre sí, y en los de mucha inversión varían mucho más. La variancia no parece constante.
+
+### El test de Breusch-Pagan {.unnumbered}
+
+Para complementar el gráfico podemos hacer una prueba:
+
+$$
+H_0)\ \text{Los errores tienen variancia constante}
+$$
+$$
+H_1)\ \text{La variancia de los errores depende de las explicativas}
+$$
+
+La idea es simple. Si la variancia es constante, el tamaño de los residuos no se puede explicar con las variables del modelo. Entonces ajustamos una **regresión auxiliar**, con los residuos al cuadrado como respuesta y las mismas explicativas.
+
+::: {.concepto data-latex=""}
+La estadística del **test de Breusch-Pagan** (en la versión de Koenker) es:
+
+$$
+BP = n\,R^2_{aux} \overset{a}{\sim} \chi^2_p \quad \text{bajo } H_0
+$$
+
+donde $R^2_{aux}$ es el coeficiente de determinación de la regresión auxiliar. Rechazamos $H_0$ si $BP > \chi^2_{p;\,1-\alpha}$ o si el p-valor es menor que $\alpha$.
+:::
+
+```{r}
+#| include: false
+bp <- function(m) {
+  X <- model.matrix(m)
+  a <- summary(lm(resid(m)^2 ~ X[, -1]))$r.squared * nobs(m)
+  c(a, pchisq(a, ncol(X) - 1, lower.tail = FALSE))
+}
+b1 <- bp(modelo); stopifnot(b1[2] < 1e-4, abs(b1[1] - 48.038) < .001)
+```
+
+::: {.ejemplo data-latex=""}
+```{r}
+auxiliar <- lm(resid(modelo)^2 ~ tv, data = publicidad)
+
+BP <- nrow(publicidad) * summary(auxiliar)$r.squared
+c(BP = BP, p_valor = pchisq(BP, df = 1, lower.tail = FALSE))
+```
+
+El p-valor es menor que $0{,}0001$. Con un nivel de significación del 5%, rechazamos $H_0$: hay evidencia de que la variabilidad de las ventas cambia con la inversión en TV.
+:::
+
+No hace falta armar la regresión auxiliar cada vez: la función `bptest()` del paquete `lmtest` da el mismo resultado.
+
+::: {.info data-latex=""}
+En las pruebas de diagnóstico el supuesto es la hipótesis **nula**, así que lo que queremos es **no rechazar**. Pero no rechazar no demuestra que el supuesto se cumpla: con pocos datos, la prueba puede no detectar un problema real. Con muchos datos pasa lo contrario y se rechaza por apartamientos sin importancia práctica. Por eso las pruebas acompañan a los gráficos, no los reemplazan.
+:::
+
+::: {.ejercicio data-latex=""}
+Hacé el mismo análisis con la regresión de las ventas sobre la inversión en radio. ¿Se ve un embudo? ¿Qué concluye el test de Breusch-Pagan?
+:::
+
+## Linealidad en regresión múltiple {#sec-regresion-parcial}
+
+Agregamos la radio y repetimos el gráfico:
+
+```{r}
+#| label: fig-residuos-tv-radio
+#| fig-cap: "Residuos contra valores ajustados del modelo con TV y radio, sin interacción."
+#| fig-width: 6
+#| fig-height: 3.5
+modelo_2 <- lm(ventas ~ tv + radio, data = publicidad)
+
+ggplot(mapping = aes(x = fitted(modelo_2), y = rstandard(modelo_2))) +
+  geom_hline(yintercept = 0, colour = "grey65", linetype = 2) +
+  geom_point(alpha = 0.7) +
+  labs(x = "Valores ajustados", y = "Residuos estudentizados")
+```
+
+Ahora aparece una curva: el modelo subestima las ventas en los dos extremos y las sobreestima en el centro. El $R^2$ es de `r num(summary(modelo_2)$r.squared)`, pero algo falta. En parte ya sabemos qué es: la interacción que encontramos en el @sec-interaccion.
+
+Con varias explicativas, este gráfico avisa que hay un problema, pero no dice **en qué variable** está. Hay dos gráficos que ayudan a encontrarla.
+
+**Residuos contra cada explicativa.** Se interpretan igual que el anterior. Su limitación es que no tienen en cuenta que las explicativas pueden estar relacionadas entre sí.
+
+**Gráficos de regresión parcial.** Muestran la relación entre $Y$ y una explicativa $X_j$ una vez descontado el efecto de las demás. Se construyen en tres pasos:
+
+1. Ajustamos $Y$ en función de las otras explicativas y guardamos los residuos: es la parte de $Y$ que las otras no explican.
+2. Ajustamos $X_j$ en función de las otras explicativas y guardamos los residuos: es la parte de $X_j$ que las otras no contienen.
+3. Graficamos los primeros residuos contra los segundos.
+
+::: {.ejemplo data-latex=""}
+Lo hacemos para la TV, descontando la radio:
+
+```{r}
+#| label: fig-parcial-tv
+#| fig-cap: "Gráfico de regresión parcial para la TV, descontado el efecto de la radio."
+#| fig-width: 6
+#| fig-height: 3.5
+e_ventas <- resid(lm(ventas ~ radio, data = publicidad))
+e_tv <- resid(lm(tv ~ radio, data = publicidad))
+
+ggplot(mapping = aes(x = e_tv, y = e_ventas)) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  geom_point(alpha = 0.7) +
+  labs(x = "TV, sin el efecto de la radio",
+       y = "Ventas, sin el efecto de la radio")
+```
+
+Hay una relación creciente, pero no es una recta: sube rápido al principio y después se aplana. Eso sugiere agregar un término cuadrático para la TV, como hacemos en el @sec-estrategias.
+:::
+
+```{r}
+#| include: false
+ev <- resid(lm(ventas ~ radio, publicidad)); et <- resid(lm(tv ~ radio, publicidad))
+stopifnot(all.equal(unname(coef(lm(ev ~ et))[2]), unname(coef(modelo_2)["tv"])))
+```
+
+El gráfico puede mostrar tres situaciones:
+
+- **sin tendencia**: $X_j$ no agrega información a la de las otras variables;
+- **tendencia lineal**: conviene incluir $X_j$ tal como está;
+- **tendencia curva**: conviene incluir $X_j$ transformada o con un término cuadrático.
+
+::: {.comentario data-latex=""}
+La pendiente de la recta en este gráfico es exactamente el coeficiente de la variable en el modelo múltiple:
+
+```{r}
+coef(lm(e_ventas ~ e_tv))["e_tv"]
+coef(modelo_2)["tv"]
+```
+
+Es otra manera de entender la frase "manteniendo constantes las demás". La función `avPlots()` del paquete `car` hace estos gráficos para todas las explicativas a la vez.
+:::
+
+## Normalidad {#sec-normalidad}
+
+Miramos la distribución de los residuos con un histograma y, sobre todo, con un **gráfico de probabilidad normal** o *Q-Q plot*. Este gráfico compara los percentiles de los residuos con los que tendría una distribución normal. Si los errores son normales, los puntos quedan cerca de una recta.
+
+```{r}
+#| echo: false
+#| label: fig-qq-patrones
+#| fig-cap: "Gráficos de probabilidad normal con datos simulados de tres distribuciones."
+#| fig-width: 7.5
+#| fig-height: 2.8
+set.seed(2027)
+tip <- c("Normal", "Asimétrica", "Colas pesadas")
+qq <- data.frame(tipo = factor(rep(tip, each = 100), levels = tip),
+                 e = c(rnorm(100), rexp(100) - 1, rt(100, 2)))
+ggplot(qq, aes(sample = e)) +
+  geom_qq_line(colour = celeste, linewidth = 1) +
+  geom_qq(size = 1.2, colour = azul) +
+  facet_wrap(~ tipo, scales = "free_y") +
+  labs(x = "Percentiles teóricos", y = "Percentiles observados")
+```
+
+En una distribución **asimétrica** los puntos forman una curva. Con **colas pesadas**, es decir, con más valores extremos que los que daría una normal, los puntos se separan de la recta en las dos puntas.
+
+```{r}
+#| include: false
+sw1 <- shapiro.test(resid(modelo))$p.value; sw2 <- shapiro.test(resid(modelo_2))$p.value
+stopifnot(sw1 > .05, sw2 < 1e-4)
+```
+
+::: {.ejemplo data-latex=""}
+Vemos los residuos del modelo con TV y radio:
+
+```{r}
+#| label: fig-qq-publicidad
+#| fig-cap: "Gráfico de probabilidad normal de los residuos del modelo con TV y radio."
+#| fig-width: 5
+#| fig-height: 3.5
+ggplot(mapping = aes(sample = rstandard(modelo_2))) +
+  geom_qq_line(colour = "#2E8BC0", linewidth = 1) +
+  geom_qq(colour = "#12355B") +
+  labs(x = "Percentiles teóricos", y = "Percentiles observados")
+```
+
+La cola izquierda se aparta mucho de la recta: hay residuos negativos más grandes que los que esperaríamos con errores normales.
+:::
+
+También hay pruebas de hipótesis:
+
+$$
+H_0)\ \text{Los errores tienen distribución normal} \qquad H_1)\ \text{No tienen distribución normal}
+$$
+
+Las más usadas son dos:
+
+- **Lilliefors**: es la prueba de Kolmogorov-Smirnov adaptada al caso en que la media y la variancia se estiman con los datos. Mide la mayor distancia, $D$, entre la distribución acumulada de los residuos y la de una normal. Se rechaza $H_0$ cuando $D$ es **grande**. Está en la función `lillie.test()` del paquete `nortest`.
+- **Shapiro-Wilk**: su estadística $W$ se relaciona con qué tan alineados están los puntos del Q-Q plot. Se rechaza $H_0$ cuando $W$ es **chica**. Viene incluida en R.
+
+```{r}
+shapiro.test(resid(modelo_2))
+```
+
+El p-valor es menor que $0{,}0001$: rechazamos la normalidad de los errores del modelo con TV y radio.
+
+::: {.info data-latex=""}
+Conviene revisar la normalidad **después** de la linealidad y la variancia. Si el modelo está mal planteado, los residuos mezclan los errores con lo que el modelo no captó, y pueden no parecer normales por ese motivo. En nuestro ejemplo ya sabemos que falta un término, así que primero hay que corregir eso.
+:::
+
+## Independencia {#sec-independencia}
+
+Los errores suelen estar correlacionados cuando los datos tienen un orden: mediciones diarias, piezas que salen de una misma máquina, parcelas vecinas. Si hoy el modelo subestima, probablemente mañana también.
+
+Si conocemos el orden, graficamos los residuos en esa secuencia. Con errores independientes, los puntos saltan de un lado a otro del cero sin ningún patrón.
+
+::: {.ejemplo data-latex=""}
+R incluye la serie `LakeHuron`, con el nivel anual del lago Hurón, en América del Norte, entre 1875 y 1972. Ajustamos una recta en función del año, con el nivel en metros:
+
+```{r}
+#| label: fig-lago
+#| fig-cap: "Residuos del modelo para el nivel del lago Hurón, en orden cronológico."
+#| fig-width: 6.5
+#| fig-height: 3.2
+lago <- data.frame(anio = 1875:1972, nivel = as.numeric(LakeHuron) * 0.3048)
+modelo_lago <- lm(nivel ~ anio, data = lago)
+
+ggplot(lago, aes(x = anio, y = resid(modelo_lago))) +
+  geom_hline(yintercept = 0, colour = "grey65", linetype = 2) +
+  geom_line(colour = "#2E8BC0") +
+  geom_point() +
+  labs(x = "Año", y = "Residuos (m)")
+```
+
+Los residuos vienen en rachas: varios años seguidos por encima del cero y varios por debajo. Es lo que se conoce como **autocorrelación positiva**.
+:::
+
+### La estadística de Durbin-Watson {.unnumbered}
+
+Mide la correlación entre cada error y el anterior, $\rho$. Las hipótesis son:
+
+$$
+H_0)\ \rho = 0 \qquad\qquad H_1)\ \rho \neq 0
+$$
+
+::: {.concepto data-latex=""}
+La estadística de **Durbin-Watson** es:
+
+$$
+DW = \frac{\sum_{i=2}^{n}(e_i - e_{i-1})^2}{\sum_{i=1}^{n}e_i^2} \approx 2(1 - r)
+$$
+
+donde $r$ es la correlación entre residuos consecutivos. Toma valores entre 0 y 4:
+
+- cerca de **2**: no hay evidencia de autocorrelación;
+- cerca de **0**: autocorrelación positiva;
+- cerca de **4**: autocorrelación negativa.
+:::
+
+```{r}
+e <- resid(modelo_lago)
+sum(diff(e)^2) / sum(e^2)
+```
+
+```{r}
+#| include: false
+dw <- sum(diff(e)^2) / sum(e^2); stopifnot(abs(dw - .4395) < .001)
+```
+
+El valor `r num(dw)` está muy lejos de 2. Con la función `dwtest()` del paquete `lmtest` se obtiene un p-valor menor que $0{,}0001$: rechazamos la independencia de los errores.
+
+::: {.info data-latex=""}
+Dos precauciones:
+
+- `dwtest()` prueba, por defecto, solo la autocorrelación **positiva**. Para la alternativa $\rho \neq 0$ hay que agregar `alternative = "two.sided"`.
+- La prueba depende del **orden de las filas**. Si ese orden no significa nada, el resultado tampoco. En ese caso, la independencia se justifica con la forma en que se obtuvieron los datos.
+:::
+
+## Para cerrar
+
+| Supuesto | Gráfico | Qué esperamos ver | Prueba |
+|:-------------|:------------------|:------------------|:--------------|
+| Linealidad | Residuos contra ajustados; regresión parcial | Ninguna curva; tendencia lineal | |
+| Variancia constante | Residuos contra ajustados | Banda horizontal | Breusch-Pagan |
+| Normalidad | Q-Q plot, histograma | Puntos sobre la recta | Lilliefors, Shapiro-Wilk |
+| Independencia | Residuos en orden | Ningún patrón | Durbin-Watson |
+
+En los datos de publicidad encontramos una curva y variancia no constante. En el próximo capítulo vemos qué se puede hacer.

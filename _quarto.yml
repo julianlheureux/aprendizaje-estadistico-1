@@ -50,10 +50,13 @@ book:
         - capitulos/03_4_cuali_cuanti.qmd
         - capitulos/03_practica.qmd
         - capitulos/03_autoevaluacion.qmd
-    # - part: capitulos/04.qmd
-    #   chapters:
-    #     - capitulos/04_1_residuos_supuestos.qmd
-    #     - capitulos/04_2_atipicas_influyentes.qmd
+    - part: capitulos/04.qmd
+      chapters:
+        - capitulos/04_1_residuos_supuestos.qmd
+        - capitulos/04_2_estrategias.qmd
+        - capitulos/04_3_atipicas_influyentes.qmd
+        - capitulos/04_practica.qmd
+        - capitulos/04_autoevaluacion.qmd
     # - part: capitulos/05.qmd
     #   chapters:
     #     - capitulos/05_1_bondad_ajuste.qmd

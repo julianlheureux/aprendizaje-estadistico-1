@@ -1,0 +1,81 @@
+---
+number-sections: false
+---
+
+```{=latex}
+\thispagestyle{primerapagina}
+```
+
+# Práctica: Diagnóstico y problemas del modelo lineal
+
+::: {.info data-latex=""}
+Las bases de datos están en los paquetes `openintro` e `ISLR`. Para el diagnóstico son útiles `nortest` (test de Lilliefors), `lmtest` (Breusch-Pagan y Durbin-Watson) y `car` (regresión parcial y gráfico de influencia). Si no los tenés, instalalos con `install.packages()`. Para empezar conviene el **Ejercicio 6**, que se resuelve a mano.
+:::
+
+## Ejercicio 1
+
+Retomar el Ejercicio 4 de la práctica de predictores cualitativos, donde se explicó el precio de venta de viviendas del barrio Duke Forest a partir de la superficie y el sistema de refrigeración (base `duke_forest`, del paquete `openintro`). Trabajar con el modelo **con interacción**:
+
+a. Obtener los residuos ordinarios. ¿Cuál es el mínimo y cuál el máximo? Si una vivienda tiene un residuo negativo, ¿el modelo subestima o sobreestima su precio?
+b. Evaluar el cumplimiento de los supuestos de normalidad, homocedasticidad, linealidad e independencia mediante gráficos y pruebas de hipótesis.
+c. Calcular el leverage de cada observación y determinar cuáles son extremas en el espacio de las explicativas. ¿Qué significa que una observación tenga leverage alto?
+d. Identificar *outliers* con los residuos estandarizados y con los estudentizados internos y externos. Comparar los distintos criterios.
+e. Realizar un análisis de influencia sobre las observaciones atípicas identificadas y analizar su impacto en el modelo.
+f. Buscar en la base la vivienda más influyente y describirla. ¿Qué tiene de particular? Ajustar el modelo sin ella y comparar los coeficientes, el $R^2$ ajustado y el diagnóstico.
+g. Ajustar, con todas las viviendas, el mismo modelo para el logaritmo del precio. ¿Soluciona los problemas encontrados?
+h. Redactar una conclusión integradora sobre el cumplimiento de los supuestos, la presencia de observaciones atípicas o influyentes y las posibles mejoras del modelo.
+
+## Ejercicio 2
+
+Retomar el Ejercicio 2 de la práctica de regresión lineal múltiple y el modelo aditivo que explica las ventas de sillas infantiles (`Sales`) a partir del precio de venta (`Price`), el precio del competidor (`CompPrice`), el presupuesto en propaganda (`Advertising`) y el nivel de ingresos de la población (`Income`), con la base `Carseats` del paquete `ISLR`.
+
+a. Calcular los residuos de predicción e identificar el local con mayor error de predicción. ¿Cuánto difiere de su residuo ordinario? ¿A qué se debe esa diferencia?
+b. Evaluar los supuestos de normalidad, homocedasticidad, linealidad e independencia.
+c. Calcular el leverage de cada local. En la práctica anterior se vio que usar un precio de 500 dólares era una extrapolación. Si se incorporara un local con ese precio, ¿tendría leverage alto o bajo? Justificar conceptualmente.
+d. Identificar las observaciones extremas, los *outliers* y las observaciones influyentes. ¿Cuántos *outliers* se esperaría encontrar solo por azar, con un nivel del 5%?
+
+## Ejercicio 3
+
+Retomar el Ejercicio 1 de la práctica de regresión lineal simple, donde se explicaron las millas por galón (`mpg`) a partir de la potencia del motor (`horsepower`) para los automóviles de la base `Auto`, del paquete `ISLR`.
+
+a. Graficar los residuos contra los valores ajustados. ¿Qué se observa? ¿Qué supuesto parece no cumplirse? ¿El gráfico sugiere algún tipo de transformación?
+b. Evaluar formalmente el supuesto de homocedasticidad. Plantear las hipótesis, interpretar el p-valor y concluir en el contexto del problema.
+c. Evaluar el supuesto de normalidad de los errores. ¿La falta de normalidad podría ser consecuencia de algún otro problema del modelo?
+d. Evaluar la incorporación de un término cuadrático para la potencia y una transformación logarítmica de la respuesta, por separado y en conjunto. Comparar los modelos con el original respecto al cumplimiento de los supuestos. ¿Cuáles se pueden comparar mediante el $R^2$ ajustado?
+e. Los autos están ordenados según el año del modelo (`year`). Graficar los residuos del mejor modelo del ítem anterior en función del año y evaluar la independencia de los errores. ¿A qué puede deberse lo que se observa? ¿Qué se podría agregar al modelo?
+
+## Ejercicio 4
+
+Retomar el Ejercicio 3 de la práctica de regresión lineal simple, donde se explicó la longitud de la cabeza a partir de la longitud total del cuerpo para las zarigüeyas de la base `possum`, del paquete `openintro`.
+
+a. Calcular el leverage, los residuos estudentizados, la distancia de Cook y los DFBETAS para cada zarigüeya.
+b. Identificar las observaciones extremas, atípicas e influyentes.
+c. Excluir las observaciones influyentes según los DFBETAS y volver a ajustar el modelo. Comparar los coeficientes estimados y el coeficiente de determinación con los del modelo original. ¿Cambia la interpretación del modelo?
+d. ¿Sería correcto informar solamente el modelo del ítem anterior? Justificar.
+
+## Ejercicio 5
+
+Proponer una solución para cada uno de los siguientes problemas detectados en el diagnóstico:
+
+a. El test de Breusch-Pagan rechaza la hipótesis de variancia constante y el gráfico de residuos muestra que el error aumenta con el nivel de ventas.
+b. El gráfico de regresión parcial para la variable "antigüedad" muestra una forma de parábola en lugar de una línea recta.
+c. Se identifica un local con ventas extremadamente altas, que corresponden a un error de carga de datos.
+d. No se cumple el supuesto de normalidad y los datos presentan colas pesadas, pero no se pueden eliminar observaciones porque son casos reales y factibles.
+
+## Ejercicio 6 (para hacer a mano)
+
+Retomar los datos de las horas de estudio ($x$) y la nota en un parcial ($y$) del Ejercicio 6 de la práctica de regresión lineal simple:
+
+| Estudiante | 1 | 2 | 3 | 4 | 5 | 6 |
+|:--|--:|--:|--:|--:|--:|--:|
+| Horas ($x$) | 1 | 2 | 3 | 5 | 6 | 7 |
+| Nota ($y$) | 3 | 5 | 4 | 7 | 6 | 8 |
+
+La recta estimada es $\hat{y} = 2{,}6429 + 0{,}7143\,x$, con $CME = 0{,}8036$, $\bar{x} = 4$ y $\sum(x_i - \bar{x})^2 = 28$. Resolver con lápiz, papel y calculadora:
+
+a. Calcular el leverage de cada estudiante. Verificar que suman 2. ¿Quiénes tienen el mayor? ¿Alguno supera el punto de corte?
+b. Calcular los residuos ordinarios y los estudentizados internamente.
+c. Calcular los residuos de predicción. ¿Para quiénes es mayor el cambio, en proporción, respecto del residuo ordinario? ¿Por qué?
+d. Calcular la distancia de Cook de cada estudiante. ¿Hay observaciones influyentes?
+e. El estudiante 2 tiene un residuo mayor que el estudiante 1, pero menor leverage. ¿Cuál influye más en la recta?
+f. Verificar todos los resultados con R.
