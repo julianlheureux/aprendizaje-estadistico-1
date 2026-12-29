@@ -1683,6 +1683,445 @@
     ]
   },
   {
+    "objectID": "capitulos/04.html",
+    "href": "capitulos/04.html",
+    "title": "Unidad 4. Diagnóstico y problemas del modelo lineal",
+    "section": "",
+    "text": "Las conclusiones de un modelo valen en la medida en que se cumplan sus supuestos. Acá aprendemos a revisarlos, a reconocer observaciones problemáticas y a decidir qué hacer.\n\n\n\n\n Volver arriba",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_1_residuos_supuestos.html",
+    "href": "capitulos/04_1_residuos_supuestos.html",
+    "title": "21  Residuos y evaluación de supuestos",
+    "section": "",
+    "text": "21.1 ¿Por qué hace falta un diagnóstico?\nEn 1973, el estadístico Francis Anscombe inventó cuatro conjuntos de datos, que vienen incluidos en R con el nombre anscombe. Ajustamos una recta a cada uno:\nSi solo miramos la salida, los cuatro parecen el mismo problema. Pero los datos son estos:\nFigura 21.1: Los cuatro conjuntos de datos de Anscombe, con su recta de mínimos cuadrados.\nLa recta solo es razonable para el primero. En el segundo la relación es curva; en el tercero, un punto desvía la recta; en el cuarto, la pendiente depende por completo de una sola observación.\nModelar es un proceso iterativo: ajustamos, diagnosticamos, corregimos y volvemos a ajustar.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>21</span>  <span class='chapter-title'>Residuos y evaluación de supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_1_residuos_supuestos.html#por-qué-hace-falta-un-diagnóstico",
+    "href": "capitulos/04_1_residuos_supuestos.html#por-qué-hace-falta-un-diagnóstico",
+    "title": "21  Residuos y evaluación de supuestos",
+    "section": "",
+    "text": "Conjunto\n\\(\\hat\\beta_0\\)\n\\(\\hat\\beta_1\\)\n\\(R^2\\)\np-valor de la pendiente\n\n\n\n1\n3,00\n0,50\n0,67\n0,0022\n\n\n2\n3,00\n0,50\n0,67\n0,0022\n\n\n3\n3,00\n0,50\n0,67\n0,0022\n\n\n4\n3,00\n0,50\n0,67\n0,0022\n\n\n\n\n\n\n\nUn \\(R^2\\) alto y coeficientes significativos no garantizan que el modelo sea adecuado. El diagnóstico es la etapa en la que revisamos los supuestos y buscamos observaciones problemáticas, antes de sacar conclusiones.\n\n\nLos supuestos\nRecordemos el modelo de regresión lineal múltiple:\n\\[\ny_i = \\beta_0 + \\beta_1x_{i1} + \\dots + \\beta_px_{ip} + \\varepsilon_i, \\qquad \\varepsilon_i \\overset{iid}{\\sim} N(0, \\sigma^2)\n\\]\nEsta expresión contiene cuatro supuestos:\n\n\nLinealidad: la respuesta media es la que indica la ecuación, y por eso \\(E(\\varepsilon_i) = 0\\) para cualquier valor de las explicativas.\n\nHomocedasticidad: la variancia de los errores es constante, \\(V(\\varepsilon_i) = \\sigma^2\\).\n\nNormalidad: los errores tienen distribución normal.\n\nIndependencia: el error de una observación no aporta información sobre el de otra.\n\nNo todos tienen las mismas consecuencias:\n\n\n\n\n\n\nSi falla…\n¿Qué se ve afectado?\n\n\n\nLinealidad\nTodo: el modelo describe mal la relación, así que coeficientes y predicciones quedan sesgados.\n\n\nHomocedasticidad\nLos errores estándares, y con ellos las pruebas y los intervalos. Los coeficientes siguen siendo insesgados.\n\n\nIndependencia\nLo mismo que en el caso anterior. Los errores estándares suelen quedar demasiado chicos.\n\n\nNormalidad\nLas pruebas y los intervalos en muestras chicas. En muestras grandes importa menos, salvo para los intervalos de predicción.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>21</span>  <span class='chapter-title'>Residuos y evaluación de supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_1_residuos_supuestos.html#sec-tipos-residuos",
+    "href": "capitulos/04_1_residuos_supuestos.html#sec-tipos-residuos",
+    "title": "21  Residuos y evaluación de supuestos",
+    "section": "\n21.2 Los residuos",
+    "text": "21.2 Los residuos\nLos supuestos hablan de los errores \\(\\varepsilon_i\\), que no se observan. Lo que tenemos son los residuos ordinarios, la diferencia entre lo observado y lo que estima el modelo:\n\\[\ne_i = y_i - \\hat{y}_i\n\\]\nUn residuo positivo indica que el modelo subestimó esa observación; uno negativo, que la sobreestimó. Ya sabemos que suman cero.\nEn este capítulo trabajamos con los datos de publicidad. Empezamos por la regresión de las ventas sobre la inversión en TV:\n\nlibrary(dplyr)\nlibrary(ggplot2)\n\npublicidad &lt;- read.csv(\"datos/Advertising.csv\") |&gt;\n  select(tv = TV, radio, periodico = newspaper, ventas = sales)\n\nmodelo &lt;- lm(ventas ~ tv, data = publicidad)\n\npublicidad &lt;- publicidad |&gt;\n  mutate(ajustado = fitted(modelo), residuo = resid(modelo))\n\nsummary(publicidad$residuo)\n\n   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. \n-8.3860 -1.9545 -0.1913  0.0000  2.0671  7.2124 \n\n\nEl residuo más chico es de -8,39: en ese mercado se vendieron unas 8386 unidades menos que lo estimado. ¿Es mucho? Depende de la escala de los datos. Para responder conviene escalar los residuos.\nResiduo estandarizado\nLa primera idea es dividir por la estimación de \\(\\sigma\\):\n\\[\nd_i = \\frac{e_i}{\\sqrt{CME}}\n\\]\nEl problema es que, aunque los errores tengan todos la misma variancia, los residuos no. Se puede demostrar que:\n\\[\nV(e_i) = \\sigma^2(1 - h_{ii})\n\\]\ndonde \\(h_{ii}\\) es el leverage de la observación \\(i\\), un número entre 0 y 1 que mide qué tan alejada está del centro de las explicativas. Lo estudiamos en el Capítulo 23. Por ahora alcanza con la idea: los puntos alejados atraen a la recta y, por eso, sus residuos varían menos.\nResiduo estudentizado internamente\nDividimos cada residuo por su propio desvío estimado.\n\nEl residuo estudentizado internamente es:\n\\[\nr_i = \\frac{e_i}{\\sqrt{CME\\,(1-h_{ii})}}\n\\]\nSu variancia es aproximadamente 1. Si \\(|r_i| &gt; 3\\), la observación se considera atípica.\n\n\nAtención con los nombres. En R, rstandard() devuelve los residuos estudentizados internamente, y rstudent(), los estudentizados externamente, que vemos en el Capítulo 23. Para el residuo estandarizado \\(d_i\\) no hay función: se calcula con resid(modelo) / sigma(modelo).\n\n\npublicidad &lt;- publicidad |&gt;\n  mutate(\n    estandarizado = residuo / sigma(modelo),\n    estudentizado = rstandard(modelo)\n  )\n\npublicidad |&gt;\n  select(ventas, ajustado, residuo, estandarizado, estudentizado) |&gt;\n  slice_min(residuo, n = 3)\n\n  ventas ajustado   residuo estandarizado estudentizado\n1   11.8 20.18598 -8.385982     -2.573448     -2.594894\n2   12.8 20.85149 -8.051495     -2.470802     -2.494703\n3   12.0 19.52998 -7.529976     -2.310761     -2.327287\n\n\nCon 200 observaciones, los dos últimos casi coinciden. Ninguno supera 3 en valor absoluto. En muestras chicas, o con puntos muy alejados, la diferencia puede ser importante.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>21</span>  <span class='chapter-title'>Residuos y evaluación de supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_1_residuos_supuestos.html#sec-residuos-ajustados",
+    "href": "capitulos/04_1_residuos_supuestos.html#sec-residuos-ajustados",
+    "title": "21  Residuos y evaluación de supuestos",
+    "section": "\n21.3 Linealidad y variancia constante",
+    "text": "21.3 Linealidad y variancia constante\nEl gráfico más útil del diagnóstico es el de residuos contra valores ajustados. Si el modelo es adecuado, los puntos forman una banda horizontal alrededor del cero, sin ningún patrón. La Figura 21.2 muestra esa situación y las dos fallas más comunes.\n\n\n\n\n\n\n\nFigura 21.2: Residuos contra valores ajustados con datos simulados. A la izquierda, sin problemas; en el centro, falta de linealidad; a la derecha, variancia no constante.\n\n\n\n\n\nUna curva indica falta de linealidad: hay zonas donde el modelo siempre subestima y otras donde siempre sobreestima.\nUn embudo indica variancia no constante: los residuos se dispersan más a medida que cambia el valor ajustado.\nUn punto muy separado del resto es una posible observación atípica.\n\nHacemos el gráfico para nuestro modelo:\n\nggplot(publicidad, aes(x = ajustado, y = estudentizado)) +\n  geom_hline(yintercept = 0, colour = \"grey65\", linetype = 2) +\n  geom_point(alpha = 0.7) +\n  labs(x = \"Valores ajustados\", y = \"Residuos estudentizados\")\n\n\n\n\n\n\nFigura 21.3: Residuos contra valores ajustados del modelo de ventas según TV.\n\n\n\n\nEs un embudo muy claro: en los mercados con poca inversión en TV las ventas son parecidas entre sí, y en los de mucha inversión varían mucho más. La variancia no parece constante.\nEl test de Breusch-Pagan\nPara complementar el gráfico podemos hacer una prueba:\n\\[\nH_0)\\ \\text{Los errores tienen variancia constante}\n\\] \\[\nH_1)\\ \\text{La variancia de los errores depende de las explicativas}\n\\]\nLa idea es simple. Si la variancia es constante, el tamaño de los residuos no se puede explicar con las variables del modelo. Entonces ajustamos una regresión auxiliar, con los residuos al cuadrado como respuesta y las mismas explicativas.\n\nLa estadística del test de Breusch-Pagan (en la versión de Koenker) es:\n\\[\nBP = n\\,R^2_{aux} \\overset{a}{\\sim} \\chi^2_p \\quad \\text{bajo } H_0\n\\]\ndonde \\(R^2_{aux}\\) es el coeficiente de determinación de la regresión auxiliar. Rechazamos \\(H_0\\) si \\(BP &gt; \\chi^2_{p;\\,1-\\alpha}\\) o si el p-valor es menor que \\(\\alpha\\).\n\n\n\nauxiliar &lt;- lm(resid(modelo)^2 ~ tv, data = publicidad)\n\nBP &lt;- nrow(publicidad) * summary(auxiliar)$r.squared\nc(BP = BP, p_valor = pchisq(BP, df = 1, lower.tail = FALSE))\n\n          BP      p_valor \n4.803797e+01 4.180456e-12 \n\n\nEl p-valor es menor que \\(0{,}0001\\). Con un nivel de significación del 5%, rechazamos \\(H_0\\): hay evidencia de que la variabilidad de las ventas cambia con la inversión en TV.\n\nNo hace falta armar la regresión auxiliar cada vez: la función bptest() del paquete lmtest da el mismo resultado.\n\nEn las pruebas de diagnóstico el supuesto es la hipótesis nula, así que lo que queremos es no rechazar. Pero no rechazar no demuestra que el supuesto se cumpla: con pocos datos, la prueba puede no detectar un problema real. Con muchos datos pasa lo contrario y se rechaza por apartamientos sin importancia práctica. Por eso las pruebas acompañan a los gráficos, no los reemplazan.\n\n\nHacé el mismo análisis con la regresión de las ventas sobre la inversión en radio. ¿Se ve un embudo? ¿Qué concluye el test de Breusch-Pagan?",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>21</span>  <span class='chapter-title'>Residuos y evaluación de supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_1_residuos_supuestos.html#sec-regresion-parcial",
+    "href": "capitulos/04_1_residuos_supuestos.html#sec-regresion-parcial",
+    "title": "21  Residuos y evaluación de supuestos",
+    "section": "\n21.4 Linealidad en regresión múltiple",
+    "text": "21.4 Linealidad en regresión múltiple\nAgregamos la radio y repetimos el gráfico:\n\nmodelo_2 &lt;- lm(ventas ~ tv + radio, data = publicidad)\n\nggplot(mapping = aes(x = fitted(modelo_2), y = rstandard(modelo_2))) +\n  geom_hline(yintercept = 0, colour = \"grey65\", linetype = 2) +\n  geom_point(alpha = 0.7) +\n  labs(x = \"Valores ajustados\", y = \"Residuos estudentizados\")\n\n\n\n\n\n\nFigura 21.4: Residuos contra valores ajustados del modelo con TV y radio, sin interacción.\n\n\n\n\nAhora aparece una curva: el modelo subestima las ventas en los dos extremos y las sobreestima en el centro. El \\(R^2\\) es de 0,90, pero algo falta. En parte ya sabemos qué es: la interacción que encontramos en el Capítulo 12.\nCon varias explicativas, este gráfico avisa que hay un problema, pero no dice en qué variable está. Hay dos gráficos que ayudan a encontrarla.\nResiduos contra cada explicativa. Se interpretan igual que el anterior. Su limitación es que no tienen en cuenta que las explicativas pueden estar relacionadas entre sí.\nGráficos de regresión parcial. Muestran la relación entre \\(Y\\) y una explicativa \\(X_j\\) una vez descontado el efecto de las demás. Se construyen en tres pasos:\n\nAjustamos \\(Y\\) en función de las otras explicativas y guardamos los residuos: es la parte de \\(Y\\) que las otras no explican.\nAjustamos \\(X_j\\) en función de las otras explicativas y guardamos los residuos: es la parte de \\(X_j\\) que las otras no contienen.\nGraficamos los primeros residuos contra los segundos.\n\n\nLo hacemos para la TV, descontando la radio:\n\ne_ventas &lt;- resid(lm(ventas ~ radio, data = publicidad))\ne_tv &lt;- resid(lm(tv ~ radio, data = publicidad))\n\nggplot(mapping = aes(x = e_tv, y = e_ventas)) +\n  geom_smooth(method = \"lm\", formula = y ~ x, se = FALSE) +\n  geom_point(alpha = 0.7) +\n  labs(x = \"TV, sin el efecto de la radio\",\n       y = \"Ventas, sin el efecto de la radio\")\n\n\n\n\n\n\nFigura 21.5: Gráfico de regresión parcial para la TV, descontado el efecto de la radio.\n\n\n\n\nHay una relación creciente, pero no es una recta: sube rápido al principio y después se aplana. Eso sugiere agregar un término cuadrático para la TV, como hacemos en el Capítulo 22.\n\nEl gráfico puede mostrar tres situaciones:\n\n\nsin tendencia: \\(X_j\\) no agrega información a la de las otras variables;\n\ntendencia lineal: conviene incluir \\(X_j\\) tal como está;\n\ntendencia curva: conviene incluir \\(X_j\\) transformada o con un término cuadrático.\n\n\nLa pendiente de la recta en este gráfico es exactamente el coeficiente de la variable en el modelo múltiple:\n\ncoef(lm(e_ventas ~ e_tv))[\"e_tv\"]\n\n      e_tv \n0.04575482 \n\ncoef(modelo_2)[\"tv\"]\n\n        tv \n0.04575482 \n\n\nEs otra manera de entender la frase “manteniendo constantes las demás”. La función avPlots() del paquete car hace estos gráficos para todas las explicativas a la vez.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>21</span>  <span class='chapter-title'>Residuos y evaluación de supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_1_residuos_supuestos.html#sec-normalidad",
+    "href": "capitulos/04_1_residuos_supuestos.html#sec-normalidad",
+    "title": "21  Residuos y evaluación de supuestos",
+    "section": "\n21.5 Normalidad",
+    "text": "21.5 Normalidad\nMiramos la distribución de los residuos con un histograma y, sobre todo, con un gráfico de probabilidad normal o Q-Q plot. Este gráfico compara los percentiles de los residuos con los que tendría una distribución normal. Si los errores son normales, los puntos quedan cerca de una recta.\n\n\n\n\n\n\n\nFigura 21.6: Gráficos de probabilidad normal con datos simulados de tres distribuciones.\n\n\n\n\nEn una distribución asimétrica los puntos forman una curva. Con colas pesadas, es decir, con más valores extremos que los que daría una normal, los puntos se separan de la recta en las dos puntas.\n\nVemos los residuos del modelo con TV y radio:\n\nggplot(mapping = aes(sample = rstandard(modelo_2))) +\n  geom_qq_line(colour = \"#2E8BC0\", linewidth = 1) +\n  geom_qq(colour = \"#12355B\") +\n  labs(x = \"Percentiles teóricos\", y = \"Percentiles observados\")\n\n\n\n\n\n\nFigura 21.7: Gráfico de probabilidad normal de los residuos del modelo con TV y radio.\n\n\n\n\nLa cola izquierda se aparta mucho de la recta: hay residuos negativos más grandes que los que esperaríamos con errores normales.\n\nTambién hay pruebas de hipótesis:\n\\[\nH_0)\\ \\text{Los errores tienen distribución normal} \\qquad H_1)\\ \\text{No tienen distribución normal}\n\\]\nLas más usadas son dos:\n\n\nLilliefors: es la prueba de Kolmogorov-Smirnov adaptada al caso en que la media y la variancia se estiman con los datos. Mide la mayor distancia, \\(D\\), entre la distribución acumulada de los residuos y la de una normal. Se rechaza \\(H_0\\) cuando \\(D\\) es grande. Está en la función lillie.test() del paquete nortest.\n\nShapiro-Wilk: su estadística \\(W\\) se relaciona con qué tan alineados están los puntos del Q-Q plot. Se rechaza \\(H_0\\) cuando \\(W\\) es chica. Viene incluida en R.\n\n\nshapiro.test(resid(modelo_2))\n\n\n    Shapiro-Wilk normality test\n\ndata:  resid(modelo_2)\nW = 0.91804, p-value = 4.19e-09\n\n\nEl p-valor es menor que \\(0{,}0001\\): rechazamos la normalidad de los errores del modelo con TV y radio.\n\nConviene revisar la normalidad después de la linealidad y la variancia. Si el modelo está mal planteado, los residuos mezclan los errores con lo que el modelo no captó, y pueden no parecer normales por ese motivo. En nuestro ejemplo ya sabemos que falta un término, así que primero hay que corregir eso.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>21</span>  <span class='chapter-title'>Residuos y evaluación de supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_1_residuos_supuestos.html#sec-independencia",
+    "href": "capitulos/04_1_residuos_supuestos.html#sec-independencia",
+    "title": "21  Residuos y evaluación de supuestos",
+    "section": "\n21.6 Independencia",
+    "text": "21.6 Independencia\nLos errores suelen estar correlacionados cuando los datos tienen un orden: mediciones diarias, piezas que salen de una misma máquina, parcelas vecinas. Si hoy el modelo subestima, probablemente mañana también.\nSi conocemos el orden, graficamos los residuos en esa secuencia. Con errores independientes, los puntos saltan de un lado a otro del cero sin ningún patrón.\n\nR incluye la serie LakeHuron, con el nivel anual del lago Hurón, en América del Norte, entre 1875 y 1972. Ajustamos una recta en función del año, con el nivel en metros:\n\nlago &lt;- data.frame(anio = 1875:1972, nivel = as.numeric(LakeHuron) * 0.3048)\nmodelo_lago &lt;- lm(nivel ~ anio, data = lago)\n\nggplot(lago, aes(x = anio, y = resid(modelo_lago))) +\n  geom_hline(yintercept = 0, colour = \"grey65\", linetype = 2) +\n  geom_line(colour = \"#2E8BC0\") +\n  geom_point() +\n  labs(x = \"Año\", y = \"Residuos (m)\")\n\n\n\n\n\n\nFigura 21.8: Residuos del modelo para el nivel del lago Hurón, en orden cronológico.\n\n\n\n\nLos residuos vienen en rachas: varios años seguidos por encima del cero y varios por debajo. Es lo que se conoce como autocorrelación positiva.\n\nLa estadística de Durbin-Watson\nMide la correlación entre cada error y el anterior, \\(\\rho\\). Las hipótesis son:\n\\[\nH_0)\\ \\rho = 0 \\qquad\\qquad H_1)\\ \\rho \\neq 0\n\\]\n\nLa estadística de Durbin-Watson es:\n\\[\nDW = \\frac{\\sum_{i=2}^{n}(e_i - e_{i-1})^2}{\\sum_{i=1}^{n}e_i^2} \\approx 2(1 - r)\n\\]\ndonde \\(r\\) es la correlación entre residuos consecutivos. Toma valores entre 0 y 4:\n\ncerca de 2: no hay evidencia de autocorrelación;\ncerca de 0: autocorrelación positiva;\ncerca de 4: autocorrelación negativa.\n\n\n\ne &lt;- resid(modelo_lago)\nsum(diff(e)^2) / sum(e^2)\n\n[1] 0.4394932\n\n\nEl valor 0,44 está muy lejos de 2. Con la función dwtest() del paquete lmtest se obtiene un p-valor menor que \\(0{,}0001\\): rechazamos la independencia de los errores.\n\nDos precauciones:\n\n\ndwtest() prueba, por defecto, solo la autocorrelación positiva. Para la alternativa \\(\\rho \\neq 0\\) hay que agregar alternative = \"two.sided\".\nLa prueba depende del orden de las filas. Si ese orden no significa nada, el resultado tampoco. En ese caso, la independencia se justifica con la forma en que se obtuvieron los datos.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>21</span>  <span class='chapter-title'>Residuos y evaluación de supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_1_residuos_supuestos.html#para-cerrar",
+    "href": "capitulos/04_1_residuos_supuestos.html#para-cerrar",
+    "title": "21  Residuos y evaluación de supuestos",
+    "section": "\n21.7 Para cerrar",
+    "text": "21.7 Para cerrar\n\n\n\n\n\n\n\n\nSupuesto\nGráfico\nQué esperamos ver\nPrueba\n\n\n\nLinealidad\nResiduos contra ajustados; regresión parcial\nNinguna curva; tendencia lineal\n\n\n\nVariancia constante\nResiduos contra ajustados\nBanda horizontal\nBreusch-Pagan\n\n\nNormalidad\nQ-Q plot, histograma\nPuntos sobre la recta\nLilliefors, Shapiro-Wilk\n\n\nIndependencia\nResiduos en orden\nNingún patrón\nDurbin-Watson\n\n\n\nEn los datos de publicidad encontramos una curva y variancia no constante. En el próximo capítulo vemos qué se puede hacer.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>21</span>  <span class='chapter-title'>Residuos y evaluación de supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_2_estrategias.html",
+    "href": "capitulos/04_2_estrategias.html",
+    "title": "22  Qué hacer si no se cumplen los supuestos",
+    "section": "",
+    "text": "22.1 Primero, la forma del modelo\nEl orden importa. Una ecuación mal planteada puede hacer que la variancia parezca no constante y que los residuos no parezcan normales. Por eso empezamos por la linealidad y, después de cada cambio, repetimos el diagnóstico completo.\nEn el Capítulo 21 el modelo de ventas con TV y radio mostró una curva. Agregamos los dos términos que faltaban: la interacción y el cuadrado de la TV.\nlibrary(dplyr)\nlibrary(ggplot2)\n\npublicidad &lt;- read.csv(\"datos/Advertising.csv\") |&gt;\n  select(tv = TV, radio, ventas = sales)\n\naditivo &lt;- lm(ventas ~ tv + radio, data = publicidad)\ninteraccion &lt;- lm(ventas ~ tv * radio, data = publicidad)\ncuadratico &lt;- lm(ventas ~ tv * radio + I(tv^2), data = publicidad)\n\nanova(interaccion, cuadratico)\n\nAnalysis of Variance Table\n\nModel 1: ventas ~ tv * radio\nModel 2: ventas ~ tv * radio + I(tv^2)\n  Res.Df     RSS Df Sum of Sq      F    Pr(&gt;F)    \n1    196 174.483                                  \n2    195  75.871  1    98.613 253.45 &lt; 2.2e-16 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\nEl test F parcial rechaza la hipótesis de que el término cuadrático no aporta. La mejora también se ve en las medidas de ajuste:\nFigura 22.1: Residuos contra valores ajustados antes y después de agregar los términos.\nLa curva desapareció casi por completo y los residuos son mucho más chicos. Quedan unos pocos mercados mal ajustados, con residuos negativos grandes: son observaciones atípicas, el tema del Capítulo 23. El diagnóstico rara vez termina en un solo paso.\nPor el principio de jerarquía, si incluimos \\(x^2\\) también dejamos \\(x\\), aunque su p-valor sea alto.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>22</span>  <span class='chapter-title'>Qué hacer si no se cumplen los supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_2_estrategias.html#primero-la-forma-del-modelo",
+    "href": "capitulos/04_2_estrategias.html#primero-la-forma-del-modelo",
+    "title": "22  Qué hacer si no se cumplen los supuestos",
+    "section": "",
+    "text": "Modelo\n\\(R^2_{aj}\\)\n\\(EER\\)\n\n\n\nTV y radio\n0,896\n1,681\n\n\nCon interacción\n0,967\n0,944\n\n\nCon interacción y TV al cuadrado\n0,986\n0,624\n\n\n\n\n\n\nDentro de una fórmula, ^ tiene otro significado. Para elevar al cuadrado hay que escribir I(tv^2).\n\n\nUn modelo con términos cuadráticos sigue siendo lineal, porque es lineal en los coeficientes: \\(x^2\\) es una explicativa más. Pero el coeficiente de \\(x\\) ya no se puede interpretar solo, porque no es posible aumentar \\(x\\) y dejar \\(x^2\\) constante.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>22</span>  <span class='chapter-title'>Qué hacer si no se cumplen los supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_2_estrategias.html#sec-transformar",
+    "href": "capitulos/04_2_estrategias.html#sec-transformar",
+    "title": "22  Qué hacer si no se cumplen los supuestos",
+    "section": "\n22.2 Transformar la respuesta",
+    "text": "22.2 Transformar la respuesta\nSi la variancia crece con la media, una transformación de \\(Y\\) puede corregirla. Las más usadas son:\n\n\n\n\n\n\nTransformación\nCuándo probarla\n\n\n\n\\(\\sqrt{y}\\)\nConteos, o variancia que crece en forma proporcional a la media.\n\n\n\\(\\ln(y)\\)\nRespuestas positivas con un rango muy amplio, como precios o ingresos, en las que el desvío crece en forma proporcional a la media.\n\n\n\\(1/y\\)\nRespuestas positivas agrupadas cerca del cero, con algunos valores muy grandes.\n\n\n\n\nLa base cars, incluida en R, tiene la velocidad de 50 autos y la distancia que necesitaron para frenar, medidas en la década de 1920. Las pasamos a km/h y metros, y comparamos el modelo original con uno para la raíz cuadrada de la distancia:\n\nfrenado &lt;- cars |&gt;\n  transmute(velocidad = speed * 1.609, distancia = dist * 0.3048)\n\noriginal &lt;- lm(distancia ~ velocidad, data = frenado)\ncon_raiz &lt;- lm(sqrt(distancia) ~ velocidad, data = frenado)\n\ncoef(summary(con_raiz))\n\n             Estimate Std. Error   t value     Pr(&gt;|t|)\n(Intercept) 0.7050428 0.26745412  2.636126 1.126220e-02\nvelocidad   0.1106276 0.01021954 10.825106 1.773141e-14\n\n\n\n\n\n\n\n\n\n\nFigura 22.2: Residuos contra valores ajustados para la distancia de frenado y para su raíz cuadrada.\n\n\n\n\nCon la distancia original, los residuos se dispersan más para los valores ajustados grandes. Con la raíz, la banda es más pareja. Las pruebas acompañan lo que vemos:\n\n\np-valor\nDistancia\nRaíz de la distancia\n\n\n\nBreusch-Pagan\n0,073\n0,916\n\n\nShapiro-Wilk\n0,022\n0,314\n\n\n\nCon el modelo original se rechaza la normalidad, y el p-valor de Breusch-Pagan es bajo aunque no llegue a rechazar al 5%. Con la raíz no se rechaza ninguno de los dos supuestos.\n¿Cómo se interpreta un modelo transformado?\nLos coeficientes ahora hablan de \\(\\sqrt{y}\\), que no es fácil de explicar. Para comunicar resultados conviene volver a la escala original.\n\nPara un auto que circula a 25 km/h, el modelo estima \\(0{,}705 + 0{,}1106 \\cdot 25 = 3{,}47\\). Elevamos al cuadrado: \\(3{,}47^2 \\approx 12{,}0\\) metros.\nCon los intervalos hacemos lo mismo, elevando al cuadrado cada extremo:\n\nnuevo &lt;- data.frame(velocidad = 25)\npredict(con_raiz, newdata = nuevo, interval = \"prediction\")^2\n\n       fit      lwr      upr\n1 12.04598 4.994468 22.15239\n\n\n\nEl logaritmo tiene una ventaja: sus coeficientes se interpretan como cambios porcentuales.\n\nSi \\(\\ln(y_i) = \\beta_0 + \\beta_1x_i + \\varepsilon_i\\), por cada unidad que aumenta \\(x\\) la respuesta típica se multiplica por \\(e^{\\beta_1}\\). Es decir, cambia un\n\\[\n100\\,(e^{\\beta_1} - 1)\\%\n\\]\nCuando \\(\\beta_1\\) es chico, ese porcentaje es aproximadamente \\(100\\,\\beta_1\\).\n\nPor ejemplo, si para el logaritmo de un salario el coeficiente de los años de experiencia es 0,05, cada año más se asocia con un salario \\(100(e^{0{,}05} - 1) \\approx 5{,}1\\%\\) mayor.\n\n\nEl \\(R^2\\) y el \\(EER\\) de un modelo para \\(y\\) no se pueden comparar con los de un modelo para \\(\\sqrt{y}\\) o \\(\\ln(y)\\): están midiendo la variabilidad de respuestas distintas.\nAl volver a la escala original, lo que obtenemos es una estimación de la mediana de \\(Y\\), no de la media. Con distribuciones asimétricas, la media es mayor.\n\n\\(\\ln(y)\\) exige que todos los valores sean positivos.\n\n\n\nAjustá el modelo para \\(\\ln(\\text{distancia})\\) y repetí el diagnóstico. ¿Mejora al de la raíz cuadrada? ¿Aparece alguna observación atípica que antes no estaba?",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>22</span>  <span class='chapter-title'>Qué hacer si no se cumplen los supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_2_estrategias.html#transformar-una-explicativa",
+    "href": "capitulos/04_2_estrategias.html#transformar-una-explicativa",
+    "title": "22  Qué hacer si no se cumplen los supuestos",
+    "section": "\n22.3 Transformar una explicativa",
+    "text": "22.3 Transformar una explicativa\nSi el único problema es una curva y la variancia parece constante, es mejor transformar \\(X\\) y dejar \\(Y\\) como está: así no alteramos la distribución de los errores. Además de \\(x^2\\), son comunes \\(\\ln(x)\\) y \\(\\sqrt{x}\\) para relaciones que crecen cada vez más despacio.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>22</span>  <span class='chapter-title'>Qué hacer si no se cumplen los supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_2_estrategias.html#otras-estrategias",
+    "href": "capitulos/04_2_estrategias.html#otras-estrategias",
+    "title": "22  Qué hacer si no se cumplen los supuestos",
+    "section": "\n22.4 Otras estrategias",
+    "text": "22.4 Otras estrategias\nNo siempre alcanza con transformar, y a veces no conviene. Estas son algunas alternativas, que mencionamos para saber que existen:\n\n\nMínimos cuadrados ponderados. Si sabemos qué observaciones son menos precisas, les damos menos peso en el ajuste. En R se usa el argumento weights de lm().\n\nErrores estándares robustos. Se conservan los coeficientes de mínimos cuadrados y se corrigen los errores estándares para que sean válidos aunque la variancia no sea constante.\n\nBootstrap. Permite construir intervalos sin suponer normalidad, remuestreando los datos.\n\nRegresión robusta. Reduce la influencia de las observaciones atípicas. La retomamos en el Capítulo 23.\n\nModelos para datos correlacionados. Si las observaciones no son independientes, hay que incorporar esa dependencia, como hacen los modelos de series de tiempo o para datos longitudinales.\n\nOtros modelos. Si la respuesta es un conteo o una categoría, los modelos lineales generalizados de la Unidad 6 son más adecuados que forzar una transformación.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>22</span>  <span class='chapter-title'>Qué hacer si no se cumplen los supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_2_estrategias.html#para-cerrar",
+    "href": "capitulos/04_2_estrategias.html#para-cerrar",
+    "title": "22  Qué hacer si no se cumplen los supuestos",
+    "section": "\n22.5 Para cerrar",
+    "text": "22.5 Para cerrar\n\n\n\n\n\n\nProblema\nQué probar\n\n\n\nFalta de linealidad\nTérminos cuadráticos o interacciones, transformar \\(X\\), modelos más flexibles (Unidad 7)\n\n\nVariancia no constante\nTransformar \\(Y\\), mínimos cuadrados ponderados, errores estándares robustos\n\n\nFalta de normalidad\nCorregir primero la forma del modelo; transformar \\(Y\\), bootstrap\n\n\n\nFalta de independencia\nModelos que incorporen la correlación\n\n\n\nDespués de cualquier cambio hay que repetir el diagnóstico. Y si dos modelos cumplen los supuestos de manera parecida, preferimos el más fácil de interpretar.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>22</span>  <span class='chapter-title'>Qué hacer si no se cumplen los supuestos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_3_atipicas_influyentes.html",
+    "href": "capitulos/04_3_atipicas_influyentes.html",
+    "title": "23  Observaciones atípicas e influyentes",
+    "section": "",
+    "text": "23.1 No todas las observaciones atípicas son iguales\nUna inmobiliaria quiere explicar el precio de las viviendas (en miles de dólares) según su superficie (en m²). Tiene datos de 60 viviendas, simulados para este capítulo:\nlibrary(dplyr)\nlibrary(ggplot2)\n\nviviendas &lt;- read.csv(\"datos/viviendas.csv\")\nmodelo &lt;- lm(precio ~ superficie, data = viviendas)\nFigura 23.1: Precio y superficie de las 60 viviendas. Los números identifican tres casos especiales.\nHay tres viviendas que se distinguen, pero por motivos diferentes:\nLas dos primeras características son señales de alerta. Lo que de verdad importa es la tercera, y por eso el análisis tiene dos etapas: primero detectar las observaciones atípicas y después medir su influencia.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>23</span>  <span class='chapter-title'>Observaciones atípicas e influyentes</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_3_atipicas_influyentes.html#no-todas-las-observaciones-atípicas-son-iguales",
+    "href": "capitulos/04_3_atipicas_influyentes.html#no-todas-las-observaciones-atípicas-son-iguales",
+    "title": "23  Observaciones atípicas e influyentes",
+    "section": "",
+    "text": "La 58 es mucho más grande que la mayoría, pero su precio está de acuerdo con su tamaño.\nLa 59 tiene una superficie común y un precio demasiado bajo: tiene problemas estructurales.\nLa 60 es una casa de lujo: es muy grande y muy cara para su tamaño.\n\n\n\nUna observación es extrema si está alejada del resto en las explicativas.\nUna observación es un outlier si está alejada en la respuesta, dado el valor de sus explicativas.\nUna observación es influyente si al quitarla cambian de manera importante los resultados del modelo.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>23</span>  <span class='chapter-title'>Observaciones atípicas e influyentes</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_3_atipicas_influyentes.html#sec-leverage",
+    "href": "capitulos/04_3_atipicas_influyentes.html#sec-leverage",
+    "title": "23  Observaciones atípicas e influyentes",
+    "section": "\n23.2 Observaciones extremas: el leverage",
+    "text": "23.2 Observaciones extremas: el leverage\nLos valores ajustados se obtienen multiplicando las respuestas por una matriz que solo depende de las explicativas:\n\\[\n\\hat{\\mathbf{y}} = \\mathbf{X}\\hat{\\boldsymbol\\beta} = \\underbrace{\\mathbf{X}(\\mathbf{X}^\\top\\mathbf{X})^{-1}\\mathbf{X}^\\top}_{\\mathbf{H}}\\,\\mathbf{y}\n\\]\nA \\(\\mathbf{H}\\) se la llama matriz sombrero, porque le pone el “sombrero” a \\(\\mathbf{y}\\). El elemento \\(h_{ii}\\) de su diagonal es el leverage de la observación \\(i\\) (en español, apalancamiento): indica cuánto pesa \\(y_i\\) en su propio valor ajustado.\nEn regresión simple tiene una expresión sencilla:\n\\[\nh_{ii} = \\frac{1}{n} + \\frac{(x_i - \\bar{x})^2}{\\sum_{k=1}^{n}(x_k - \\bar{x})^2}\n\\]\nCuanto más lejos está \\(x_i\\) de la media, mayor es el leverage. La respuesta no interviene.\n\nEn un modelo con ordenada al origen, el leverage cumple que \\(1/n \\leq h_{ii} \\leq 1\\) y \\(\\sum h_{ii} = p + 1\\). Por lo tanto, su promedio es \\((p+1)/n\\).\nConsideramos que la observación \\(i\\) es extrema si su leverage supera el doble del promedio:\n\\[\nh_{ii} &gt; \\frac{2(p+1)}{n}\n\\]\n\n\nCon \\(p = 1\\) y \\(n = 60\\), el punto de corte es \\(2 \\cdot 2/60 = 0{,}067\\):\n\nviviendas &lt;- viviendas |&gt;\n  mutate(leverage = hatvalues(modelo))\n\nviviendas |&gt;\n  filter(leverage &gt; 2 * 2 / 60)\n\n  id superficie precio  leverage\n1 58        430    850 0.1549242\n2 60        400   1090 0.1208138\n\n\nLas viviendas 58 y 60 son extremas. La 59 no: su superficie es común.\n\n\nCon varias explicativas, el leverage detecta combinaciones poco frecuentes, aunque cada valor por separado sea normal. Por eso también sirve para reconocer una extrapolación, algo que con muchas variables no se ve en un gráfico.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>23</span>  <span class='chapter-title'>Observaciones atípicas e influyentes</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_3_atipicas_influyentes.html#sec-outliers",
+    "href": "capitulos/04_3_atipicas_influyentes.html#sec-outliers",
+    "title": "23  Observaciones atípicas e influyentes",
+    "section": "\n23.3 Outliers: los residuos",
+    "text": "23.3 Outliers: los residuos\nEn el Capítulo 21 vimos el residuo estudentizado internamente, \\(r_i = e_i/\\sqrt{CME(1-h_{ii})}\\). Tiene un inconveniente: un outlier tira de la recta hacia él y además agranda el \\(CME\\), así que se disimula a sí mismo. La solución es evaluar cada observación con un modelo que no la haya usado.\nResiduo de predicción (PRESS)\nQuitamos la observación \\(i\\), ajustamos el modelo con las \\(n-1\\) restantes y la predecimos. Llamamos \\(\\hat{y}_{(i)}\\) a esa predicción:\n\\[\ne_{(i)} = y_i - \\hat{y}_{(i)} = \\frac{e_i}{1 - h_{ii}}\n\\]\nLa segunda igualdad es muy práctica: no hace falta ajustar \\(n\\) modelos. También muestra que el residuo de predicción es siempre mayor o igual, en valor absoluto, que el ordinario, y que la diferencia crece con el leverage.\n\nLo comprobamos con la vivienda 60, primero ajustando el modelo sin ella y después con la fórmula:\n\nsin_60 &lt;- lm(precio ~ superficie, data = viviendas[-60, ])\nviviendas$precio[60] - predict(sin_60, newdata = viviendas[60, ])\n\n      60 \n308.3179 \n\nresid(modelo)[60] / (1 - hatvalues(modelo)[60])\n\n      60 \n308.3179 \n\n\nEl residuo ordinario es de 271,1 miles de dólares. El modelo que no la conoce se equivoca bastante más.\n\nEn R, los residuos de predicción se obtienen con rstandard(modelo, type = \"predictive\"). La suma de sus cuadrados se llama PRESS y mide la capacidad predictiva del modelo. Volvemos a esta idea en la Unidad 5.\nResiduo estudentizado externamente\nSi escalamos el residuo de predicción, usando el \\(CME\\) del modelo sin la observación \\(i\\), obtenemos el residuo más adecuado para detectar outliers.\n\nEl residuo estudentizado externamente es:\n\\[\nt_i = \\frac{e_i}{\\sqrt{CME_{(i)}\\,(1 - h_{ii})}} \\sim t_{n-p-2}\n\\]\nsi se cumplen los supuestos. Es un posible outlier toda observación con \\(|t_i| &gt; t_{n-p-2;\\,1-\\alpha/2}\\).\n\nLos grados de libertad son \\(n-p-2\\) y no \\(n-p-1\\) porque el \\(CME_{(i)}\\) se calcula con una observación menos.\n\nCon \\(n - p - 2 = 57\\) grados de libertad, el valor crítico es \\(2{,}00\\):\n\nviviendas &lt;- viviendas |&gt;\n  mutate(\n    est_interno = rstandard(modelo),\n    est_externo = rstudent(modelo)\n  )\n\nviviendas |&gt;\n  filter(abs(est_externo) &gt; qt(0.975, df = 57)) |&gt;\n  select(id, superficie, precio, est_interno, est_externo)\n\n  id superficie precio est_interno est_externo\n1 59        185    190   -3.447713   -3.833147\n2 60        400   1090    5.303006    7.324582\n\n\nLas viviendas 59 y 60 son outliers con los dos criterios. En la 60, el residuo externo es bastante mayor que el interno: al quitarla, el \\(CME\\) baja mucho.\n\n\nCon \\(\\alpha = 0{,}05\\), alrededor del 5% de las observaciones va a superar el valor crítico aunque no haya ningún problema. En una muestra de 400 son unas 20. Es el mismo inconveniente de las comparaciones múltiples. Una solución conservadora es la corrección de Bonferroni, que usa \\(\\alpha/n\\) en lugar de \\(\\alpha\\). En nuestro ejemplo el valor crítico pasa a ser 3,53, y las dos viviendas siguen siendo outliers.\n\nResumen de los residuos\n\n\n\n\n\n\n\n\nResiduo\nFórmula\nEscalado\nEn R\n\n\n\nOrdinario\n\\(e_i = y_i - \\hat{y}_i\\)\nNo\nresid(modelo)\n\n\nEstandarizado\n\\(e_i/\\sqrt{CME}\\)\nSí\nresid(modelo) / sigma(modelo)\n\n\nEstudentizado interno\n\\(e_i/\\sqrt{CME(1-h_{ii})}\\)\nSí\nrstandard(modelo)\n\n\nDe predicción\n\\(e_i/(1-h_{ii})\\)\nNo\nrstandard(modelo, type = \"predictive\")\n\n\nEstudentizado externo\n\\(e_i/\\sqrt{CME_{(i)}(1-h_{ii})}\\)\nSí\nrstudent(modelo)",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>23</span>  <span class='chapter-title'>Observaciones atípicas e influyentes</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_3_atipicas_influyentes.html#son-influyentes",
+    "href": "capitulos/04_3_atipicas_influyentes.html#son-influyentes",
+    "title": "23  Observaciones atípicas e influyentes",
+    "section": "\n23.4 ¿Son influyentes?",
+    "text": "23.4 ¿Son influyentes?\nUna observación es influyente si el modelo cambia cuando la quitamos. Hay tres medidas, según qué cambio nos interese.\nSobre su valor ajustado: DFFITS\nMide cuánto cambia el valor ajustado de la observación \\(i\\), en unidades de su error estándar:\n\\[\nDFFITS_i = \\frac{\\hat{y}_i - \\hat{y}_{(i)}}{\\sqrt{CME_{(i)}\\,h_{ii}}} = t_i\\sqrt{\\frac{h_{ii}}{1-h_{ii}}}\n\\]\nLa segunda expresión muestra que combina las dos cosas que vimos antes: ser outlier (\\(t_i\\)) y ser extrema (\\(h_{ii}\\)).\nSobre cada coeficiente: DFBETAS\nMide cuánto cambia el coeficiente \\(\\hat\\beta_j\\), también en unidades de su error estándar:\n\\[\nDFBETAS_{j(i)} = \\frac{\\hat\\beta_j - \\hat\\beta_{j(i)}}{\\sqrt{CME_{(i)}\\,C_{jj}}}\n\\]\ndonde \\(C_{jj}\\) es el elemento de la diagonal de \\((\\mathbf{X}^\\top\\mathbf{X})^{-1}\\) que corresponde a \\(\\beta_j\\). Hay un valor por observación y por coeficiente.\nSobre todos los coeficientes juntos: distancia de Cook\n\\[\nD_i = \\frac{e_i^2}{(p+1)\\,CME}\\cdot\\frac{h_{ii}}{(1-h_{ii})^2} = \\frac{r_i^2}{p+1}\\cdot\\frac{h_{ii}}{1-h_{ii}}\n\\]\n\nValores de referencia para considerar influyente a la observación \\(i\\):\n\n\n\n\n\n\n\nMedida\nMuestras chicas\nMuestras grandes\n\n\n\n\\(\\lvert DFFITS_i \\rvert\\)\nmayor que 1\nmayor que \\(2\\sqrt{(p+1)/n}\\)\n\n\n\n\\(\\lvert DFBETAS_{j(i)} \\rvert\\)\nmayor que 1\nmayor que \\(2/\\sqrt{n}\\)\n\n\n\n\\(D_i\\)\nmayor que 1\nmayor que 1\n\n\n\n\nSon orientaciones, no pruebas de hipótesis. Además de comparar con el valor de referencia, hay que mirar si alguna observación se destaca del resto.\n\nCalculamos las tres medidas para las viviendas que llamaron la atención. Los valores de referencia para muestras grandes son \\(2\\sqrt{2/60} = 0{,}37\\) para DFFITS y \\(2/\\sqrt{60} = 0{,}26\\) para DFBETAS:\n\nviviendas |&gt;\n  mutate(\n    dffits = dffits(modelo),\n    dfbeta_0 = dfbetas(modelo)[, 1],\n    dfbeta_1 = dfbetas(modelo)[, 2],\n    cook = cooks.distance(modelo)\n  ) |&gt;\n  filter(id &gt;= 58) |&gt;\n  select(id, dffits, dfbeta_0, dfbeta_1, cook)\n\n  id     dffits   dfbeta_0   dfbeta_1       cook\n1 58 -0.2608139  0.1986502 -0.2463857 0.03438482\n2 59 -0.5119032 -0.2863127  0.1131101 0.10599781\n3 60  2.7151927 -1.9842804  2.5209605 1.93219007\n\n\n\nLa 58 no supera ningún valor de referencia: es extrema, pero no influyente.\nLa 59 supera el de DFFITS y el de la ordenada, pero no el de la pendiente, y su distancia de Cook es chica: influye poco.\nLa 60 supera todos, y con mucha diferencia: es muy influyente.\n\n\nTodo en un gráfico\nEl gráfico de influencia muestra el leverage en el eje horizontal, el residuo estudentizado externamente en el vertical y la distancia de Cook en el tamaño de los puntos:\n\nviviendas |&gt;\n  mutate(cook = cooks.distance(modelo)) |&gt;\n  ggplot(aes(x = leverage, y = est_externo)) +\n  geom_hline(yintercept = c(-2, 0, 2), colour = \"grey65\", linetype = 2) +\n  geom_vline(xintercept = c(2, 3) * 2 / 60, colour = \"grey65\", linetype = 2) +\n  geom_point(aes(size = cook), alpha = 0.5) +\n  geom_text(data = filter(viviendas, id &gt;= 58), aes(label = id), nudge_x = 0.011) +\n  scale_size_area(max_size = 14) +\n  expand_limits(y = 9) +\n  labs(x = \"Leverage\", y = \"Residuo estudentizado externo\",\n       size = \"Distancia\\nde Cook\")\n\n\n\n\n\n\nFigura 23.2: Gráfico de influencia. Las líneas verticales marcan el doble y el triple del leverage promedio.\n\n\n\n\nLas observaciones peligrosas son las que están a la derecha y lejos del cero. La función influencePlot() del paquete car hace un gráfico similar.\nEl impacto en el modelo\nLas medidas alertan, pero la mejor manera de mostrar la influencia es comparar el modelo con y sin la observación:\n\n\nDatos\n\\(\\hat\\beta_0\\)\n\\(\\hat\\beta_1\\)\n\\(R^2\\)\n\\(EER\\)\n\n\n\nTodas\n-4,6\n2,06\n0,90\n54,5\n\n\nSin la 58\n-8,5\n2,08\n0,89\n54,8\n\n\nSin la 59\n0,4\n2,05\n0,92\n49,0\n\n\nSin la 60\n23,3\n1,90\n0,93\n39,5\n\n\n\nSin la casa de lujo, cada metro cuadrado más se asocia con un aumento de 1896 dólares en el precio medio, en lugar de 2059. Una sola vivienda entre 60 cambia la pendiente un 9%.\n\nQuitá las viviendas 59 y 60 a la vez y repetí el diagnóstico completo, incluidos los supuestos del Capítulo 21. ¿Qué cambió respecto del modelo con todos los datos?",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>23</span>  <span class='chapter-title'>Observaciones atípicas e influyentes</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_3_atipicas_influyentes.html#sec-que-hacer",
+    "href": "capitulos/04_3_atipicas_influyentes.html#sec-que-hacer",
+    "title": "23  Observaciones atípicas e influyentes",
+    "section": "\n23.5 ¿Qué hacemos con ellas?",
+    "text": "23.5 ¿Qué hacemos con ellas?\nNunca se elimina una observación solo porque molesta. Primero hay que investigar de dónde viene:\n\n\n¿Es un error? Puede ser una falla del instrumento o un dato mal cargado. Si se puede, se corrige; si no, se elimina.\n\n¿Pertenece a otra población? Si el estudio es sobre viviendas estándar, una casa de lujo puede quedar afuera. En ese caso hay que decirlo: las conclusiones ya no valen para las casas de lujo.\n\n¿Es un dato correcto? Entonces se queda. Puede ser la observación más interesante del estudio, o la señal de que falta algo en el modelo: una explicativa, una interacción o una transformación.\n\n\nSi una observación influyente es correcta, conviene informar los resultados con y sin ella. Si las conclusiones no cambian, están respaldadas por el conjunto de los datos. Si cambian, quien lee tiene que saberlo.\n\nOtra posibilidad es la regresión robusta, un método de estimación que les da menos peso a las observaciones con residuos grandes. Así no hay que elegir entre incluirlas o sacarlas. En R se puede ajustar con la función rlm() del paquete MASS.\n\nDespués de quitar una observación hay que volver a hacer el diagnóstico: pueden aparecer otras que estaban ocultas. Pero no conviene seguir quitando hasta que no quede ninguna, porque siempre habrá una observación más alejada que las demás.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>23</span>  <span class='chapter-title'>Observaciones atípicas e influyentes</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_3_atipicas_influyentes.html#para-cerrar",
+    "href": "capitulos/04_3_atipicas_influyentes.html#para-cerrar",
+    "title": "23  Observaciones atípicas e influyentes",
+    "section": "\n23.6 Para cerrar",
+    "text": "23.6 Para cerrar\n\n\nLeverage alto: la observación es extrema en las explicativas.\n\nResiduo estudentizado grande: la observación es un outlier.\n\nDFFITS, DFBETAS y distancia de Cook: miden si la observación cambia el modelo.\nSer atípica no implica ser influyente. La influencia aparece, sobre todo, cuando se combinan leverage alto y residuo grande.\nLa decisión sobre qué hacer depende del origen del dato, no de una fórmula.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>23</span>  <span class='chapter-title'>Observaciones atípicas e influyentes</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_practica.html",
+    "href": "capitulos/04_practica.html",
+    "title": "Práctica: Diagnóstico y problemas del modelo lineal",
+    "section": "",
+    "text": "Ejercicio 1\nRetomar el Ejercicio 4 de la práctica de predictores cualitativos, donde se explicó el precio de venta de viviendas del barrio Duke Forest a partir de la superficie y el sistema de refrigeración (base duke_forest, del paquete openintro). Trabajar con el modelo con interacción:",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>24</span>  <span class='chapter-title'>Práctica: Diagnóstico y problemas del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_practica.html#ejercicio-1",
+    "href": "capitulos/04_practica.html#ejercicio-1",
+    "title": "Práctica: Diagnóstico y problemas del modelo lineal",
+    "section": "",
+    "text": "Obtener los residuos ordinarios. ¿Cuál es el mínimo y cuál el máximo? Si una vivienda tiene un residuo negativo, ¿el modelo subestima o sobreestima su precio?\nEvaluar el cumplimiento de los supuestos de normalidad, homocedasticidad, linealidad e independencia mediante gráficos y pruebas de hipótesis.\nCalcular el leverage de cada observación y determinar cuáles son extremas en el espacio de las explicativas. ¿Qué significa que una observación tenga leverage alto?\nIdentificar outliers con los residuos estandarizados y con los estudentizados internos y externos. Comparar los distintos criterios.\nRealizar un análisis de influencia sobre las observaciones atípicas identificadas y analizar su impacto en el modelo.\nBuscar en la base la vivienda más influyente y describirla. ¿Qué tiene de particular? Ajustar el modelo sin ella y comparar los coeficientes, el \\(R^2\\) ajustado y el diagnóstico.\nAjustar, con todas las viviendas, el mismo modelo para el logaritmo del precio. ¿Soluciona los problemas encontrados?\nRedactar una conclusión integradora sobre el cumplimiento de los supuestos, la presencia de observaciones atípicas o influyentes y las posibles mejoras del modelo.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>24</span>  <span class='chapter-title'>Práctica: Diagnóstico y problemas del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_practica.html#ejercicio-2",
+    "href": "capitulos/04_practica.html#ejercicio-2",
+    "title": "Práctica: Diagnóstico y problemas del modelo lineal",
+    "section": "Ejercicio 2",
+    "text": "Ejercicio 2\nRetomar el Ejercicio 2 de la práctica de regresión lineal múltiple y el modelo aditivo que explica las ventas de sillas infantiles (Sales) a partir del precio de venta (Price), el precio del competidor (CompPrice), el presupuesto en propaganda (Advertising) y el nivel de ingresos de la población (Income), con la base Carseats del paquete ISLR.\n\nCalcular los residuos de predicción e identificar el local con mayor error de predicción. ¿Cuánto difiere de su residuo ordinario? ¿A qué se debe esa diferencia?\nEvaluar los supuestos de normalidad, homocedasticidad, linealidad e independencia.\nCalcular el leverage de cada local. En la práctica anterior se vio que usar un precio de 500 dólares era una extrapolación. Si se incorporara un local con ese precio, ¿tendría leverage alto o bajo? Justificar conceptualmente.\nIdentificar las observaciones extremas, los outliers y las observaciones influyentes. ¿Cuántos outliers se esperaría encontrar solo por azar, con un nivel del 5%?",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>24</span>  <span class='chapter-title'>Práctica: Diagnóstico y problemas del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_practica.html#ejercicio-3",
+    "href": "capitulos/04_practica.html#ejercicio-3",
+    "title": "Práctica: Diagnóstico y problemas del modelo lineal",
+    "section": "Ejercicio 3",
+    "text": "Ejercicio 3\nRetomar el Ejercicio 1 de la práctica de regresión lineal simple, donde se explicaron las millas por galón (mpg) a partir de la potencia del motor (horsepower) para los automóviles de la base Auto, del paquete ISLR.\n\nGraficar los residuos contra los valores ajustados. ¿Qué se observa? ¿Qué supuesto parece no cumplirse? ¿El gráfico sugiere algún tipo de transformación?\nEvaluar formalmente el supuesto de homocedasticidad. Plantear las hipótesis, interpretar el p-valor y concluir en el contexto del problema.\nEvaluar el supuesto de normalidad de los errores. ¿La falta de normalidad podría ser consecuencia de algún otro problema del modelo?\nEvaluar la incorporación de un término cuadrático para la potencia y una transformación logarítmica de la respuesta, por separado y en conjunto. Comparar los modelos con el original respecto al cumplimiento de los supuestos. ¿Cuáles se pueden comparar mediante el \\(R^2\\) ajustado?\nLos autos están ordenados según el año del modelo (year). Graficar los residuos del mejor modelo del ítem anterior en función del año y evaluar la independencia de los errores. ¿A qué puede deberse lo que se observa? ¿Qué se podría agregar al modelo?",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>24</span>  <span class='chapter-title'>Práctica: Diagnóstico y problemas del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_practica.html#ejercicio-4",
+    "href": "capitulos/04_practica.html#ejercicio-4",
+    "title": "Práctica: Diagnóstico y problemas del modelo lineal",
+    "section": "Ejercicio 4",
+    "text": "Ejercicio 4\nRetomar el Ejercicio 3 de la práctica de regresión lineal simple, donde se explicó la longitud de la cabeza a partir de la longitud total del cuerpo para las zarigüeyas de la base possum, del paquete openintro.\n\nCalcular el leverage, los residuos estudentizados, la distancia de Cook y los DFBETAS para cada zarigüeya.\nIdentificar las observaciones extremas, atípicas e influyentes.\nExcluir las observaciones influyentes según los DFBETAS y volver a ajustar el modelo. Comparar los coeficientes estimados y el coeficiente de determinación con los del modelo original. ¿Cambia la interpretación del modelo?\n¿Sería correcto informar solamente el modelo del ítem anterior? Justificar.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>24</span>  <span class='chapter-title'>Práctica: Diagnóstico y problemas del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_practica.html#ejercicio-5",
+    "href": "capitulos/04_practica.html#ejercicio-5",
+    "title": "Práctica: Diagnóstico y problemas del modelo lineal",
+    "section": "Ejercicio 5",
+    "text": "Ejercicio 5\nProponer una solución para cada uno de los siguientes problemas detectados en el diagnóstico:\n\nEl test de Breusch-Pagan rechaza la hipótesis de variancia constante y el gráfico de residuos muestra que el error aumenta con el nivel de ventas.\nEl gráfico de regresión parcial para la variable “antigüedad” muestra una forma de parábola en lugar de una línea recta.\nSe identifica un local con ventas extremadamente altas, que corresponden a un error de carga de datos.\nNo se cumple el supuesto de normalidad y los datos presentan colas pesadas, pero no se pueden eliminar observaciones porque son casos reales y factibles.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>24</span>  <span class='chapter-title'>Práctica: Diagnóstico y problemas del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_practica.html#ejercicio-6-para-hacer-a-mano",
+    "href": "capitulos/04_practica.html#ejercicio-6-para-hacer-a-mano",
+    "title": "Práctica: Diagnóstico y problemas del modelo lineal",
+    "section": "Ejercicio 6 (para hacer a mano)",
+    "text": "Ejercicio 6 (para hacer a mano)\nRetomar los datos de las horas de estudio (\\(x\\)) y la nota en un parcial (\\(y\\)) del Ejercicio 6 de la práctica de regresión lineal simple:\n\n\n\nEstudiante\n1\n2\n3\n4\n5\n6\n\n\n\n\nHoras (\\(x\\))\n1\n2\n3\n5\n6\n7\n\n\nNota (\\(y\\))\n3\n5\n4\n7\n6\n8\n\n\n\nLa recta estimada es \\(\\hat{y} = 2{,}6429 + 0{,}7143\\,x\\), con \\(CME = 0{,}8036\\), \\(\\bar{x} = 4\\) y \\(\\sum(x_i - \\bar{x})^2 = 28\\). Resolver con lápiz, papel y calculadora:\n\nCalcular el leverage de cada estudiante. Verificar que suman 2. ¿Quiénes tienen el mayor? ¿Alguno supera el punto de corte?\nCalcular los residuos ordinarios y los estudentizados internamente.\nCalcular los residuos de predicción. ¿Para quiénes es mayor el cambio, en proporción, respecto del residuo ordinario? ¿Por qué?\nCalcular la distancia de Cook de cada estudiante. ¿Hay observaciones influyentes?\nEl estudiante 2 tiene un residuo mayor que el estudiante 1, pero menor leverage. ¿Cuál influye más en la recta?\nVerificar todos los resultados con R.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>24</span>  <span class='chapter-title'>Práctica: Diagnóstico y problemas del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_autoevaluacion.html",
+    "href": "capitulos/04_autoevaluacion.html",
+    "title": "Autoevaluación: Diagnóstico del modelo lineal",
+    "section": "",
+    "text": "Pregunta 1\nSi un modelo tiene un \\(R^2\\) de 0,95 y todos sus coeficientes son significativos, no hace falta revisar los supuestos.\nVerdadero\nFalso",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>25</span>  <span class='chapter-title'>Autoevaluación: Diagnóstico del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_autoevaluacion.html#pregunta-1",
+    "href": "capitulos/04_autoevaluacion.html#pregunta-1",
+    "title": "Autoevaluación: Diagnóstico del modelo lineal",
+    "section": "",
+    "text": "Explicación\n\nLos conjuntos de Anscombe muestran que la misma salida puede venir de datos muy distintos. Además, los p-valores solo son confiables si se cumplen los supuestos.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>25</span>  <span class='chapter-title'>Autoevaluación: Diagnóstico del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_autoevaluacion.html#pregunta-2",
+    "href": "capitulos/04_autoevaluacion.html#pregunta-2",
+    "title": "Autoevaluación: Diagnóstico del modelo lineal",
+    "section": "Pregunta 2",
+    "text": "Pregunta 2\nEn el gráfico de residuos contra valores ajustados, indicar qué sugiere cada patrón:\n\nUna curva en forma de U: \nfalta de linealidad\nvariancia no constante\nningún problema.\nUn embudo que se abre hacia la derecha: \nfalta de linealidad\nvariancia no constante\nningún problema.\nUna banda horizontal sin forma: \nfalta de linealidad\nvariancia no constante\nningún problema.\n\n\n\nExplicación\n\nLa curva indica que el modelo se equivoca de manera sistemática en ciertas zonas. El embudo, que la dispersión de los errores crece con la respuesta media. La banda es lo que esperamos cuando se cumplen los supuestos.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>25</span>  <span class='chapter-title'>Autoevaluación: Diagnóstico del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_autoevaluacion.html#pregunta-3",
+    "href": "capitulos/04_autoevaluacion.html#pregunta-3",
+    "title": "Autoevaluación: Diagnóstico del modelo lineal",
+    "section": "Pregunta 3",
+    "text": "Pregunta 3\nEl test de Breusch-Pagan de un modelo dio un p-valor de 0,002. Con un nivel de significación del 5%:\n\nNo se rechaza H0: la variancia de los errores es constante.Se rechaza H0: hay evidencia de que la variancia de los errores no es constante.Se rechaza H0: hay evidencia de que la variancia de los errores es constante.Se rechaza H0: los errores no son normales.\n\n\n\nExplicación\n\nEn las pruebas de diagnóstico, la hipótesis nula es que el supuesto se cumple. Un p-valor chico es evidencia en contra del supuesto.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>25</span>  <span class='chapter-title'>Autoevaluación: Diagnóstico del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_autoevaluacion.html#pregunta-4",
+    "href": "capitulos/04_autoevaluacion.html#pregunta-4",
+    "title": "Autoevaluación: Diagnóstico del modelo lineal",
+    "section": "Pregunta 4",
+    "text": "Pregunta 4\nEn una regresión simple con \\(n = 50\\) se ajusta la regresión auxiliar de los residuos al cuadrado sobre \\(x\\) y se obtiene un coeficiente de determinación de 0,10. La estadística de Breusch-Pagan vale . Como \\(\\chi^2_{1;\\,0{,}95} = 3{,}84\\), \nse rechaza\nno se rechaza la hipótesis de variancia constante.\n\n\nExplicación\n\n\\(BP = n\\,R^2_{aux} = 50 \\cdot 0{,}10 = 5\\), que es mayor que 3,84.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>25</span>  <span class='chapter-title'>Autoevaluación: Diagnóstico del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_autoevaluacion.html#pregunta-5",
+    "href": "capitulos/04_autoevaluacion.html#pregunta-5",
+    "title": "Autoevaluación: Diagnóstico del modelo lineal",
+    "section": "Pregunta 5",
+    "text": "Pregunta 5\nLa estadística de Durbin-Watson de un modelo ajustado con datos diarios vale 0,4. Eso sugiere:\n\nque los errores son independientes.autocorrelación positiva: los errores de días seguidos se parecen.autocorrelación negativa: los errores de días seguidos tienden a tener signos opuestos.que los errores no son normales.\n\n\n\nExplicación\n\nLa estadística está entre 0 y 4. Vale alrededor de 2 si no hay autocorrelación, y se acerca a 0 cuando la autocorrelación es positiva.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>25</span>  <span class='chapter-title'>Autoevaluación: Diagnóstico del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_autoevaluacion.html#pregunta-6",
+    "href": "capitulos/04_autoevaluacion.html#pregunta-6",
+    "title": "Autoevaluación: Diagnóstico del modelo lineal",
+    "section": "Pregunta 6",
+    "text": "Pregunta 6\nUna observación tiene un residuo ordinario de 6 y un leverage de 0,25. Su residuo de predicción es .\n\n\nExplicación\n\n\\(e_{(i)} = e_i/(1 - h_{ii}) = 6/0{,}75 = 8\\). Es lo que se equivoca el modelo al predecirla sin haberla usado en el ajuste.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>25</span>  <span class='chapter-title'>Autoevaluación: Diagnóstico del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_autoevaluacion.html#pregunta-7",
+    "href": "capitulos/04_autoevaluacion.html#pregunta-7",
+    "title": "Autoevaluación: Diagnóstico del modelo lineal",
+    "section": "Pregunta 7",
+    "text": "Pregunta 7\nEn un modelo con \\(p = 4\\) explicativas y \\(n = 100\\) observaciones, una observación se considera extrema si su leverage supera .\n\n\nExplicación\n\nEl punto de corte es \\(2(p+1)/n = 2 \\cdot 5/100 = 0{,}1\\).",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>25</span>  <span class='chapter-title'>Autoevaluación: Diagnóstico del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_autoevaluacion.html#pregunta-8",
+    "href": "capitulos/04_autoevaluacion.html#pregunta-8",
+    "title": "Autoevaluación: Diagnóstico del modelo lineal",
+    "section": "Pregunta 8",
+    "text": "Pregunta 8\nCompletar:\n\nUna observación con leverage alto y residuo casi nulo es \nextrema\nun outlier y \nmuy influyente\npoco influyente.\nUna observación con leverage bajo y residuo muy grande es \nextrema\nun outlier.\nLa medida que resume la influencia sobre todos los coeficientes a la vez es \nel leverage\nDFBETAS\nla distancia de Cook.\n\n\n\nExplicación\n\nEl leverage se refiere a las explicativas y el residuo, a la respuesta. La influencia combina las dos cosas: si el residuo es casi nulo, quitar la observación casi no cambia la recta. Los DFBETAS miden la influencia sobre cada coeficiente por separado.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>25</span>  <span class='chapter-title'>Autoevaluación: Diagnóstico del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_autoevaluacion.html#pregunta-9",
+    "href": "capitulos/04_autoevaluacion.html#pregunta-9",
+    "title": "Autoevaluación: Diagnóstico del modelo lineal",
+    "section": "Pregunta 9",
+    "text": "Pregunta 9\nSe encuentra una observación muy influyente. Después de investigar, se confirma que el dato es correcto y pertenece a la población en estudio. ¿Qué conviene hacer?\n\nEliminarla, porque altera los resultados.Reemplazarla por el valor ajustado.Conservarla e informar cómo cambian los resultados con y sin ella.Conservarla y no mencionarla.\n\n\n\nExplicación\n\nUn dato correcto no se elimina porque moleste. Mostrar los dos análisis permite que quien lee evalúe cuánto dependen las conclusiones de esa observación. También puede ser la señal de que falta algo en el modelo.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>25</span>  <span class='chapter-title'>Autoevaluación: Diagnóstico del modelo lineal</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/04_autoevaluacion.html#pregunta-10",
+    "href": "capitulos/04_autoevaluacion.html#pregunta-10",
+    "title": "Autoevaluación: Diagnóstico del modelo lineal",
+    "section": "Pregunta 10",
+    "text": "Pregunta 10\nEn el modelo estimado \\(\\widehat{\\ln(y)} = 2 + 0{,}03x\\), por cada unidad que aumenta \\(x\\), el valor típico de \\(y\\) aumenta aproximadamente un %.\n\n\nExplicación\n\nEl cambio porcentual es \\(100(e^{0{,}03} - 1) \\approx 3{,}05\\%\\). Cuando el coeficiente es chico, alcanza con multiplicarlo por 100.",
+    "crumbs": [
+      "Unidad 4. Diagnóstico y problemas del modelo lineal",
+      "<span class='chapter-number'>25</span>  <span class='chapter-title'>Autoevaluación: Diagnóstico del modelo lineal</span>"
+    ]
+  },
+  {
     "objectID": "capitulos/A_minimos_cuadrados.html",
     "href": "capitulos/A_minimos_cuadrados.html",
     "title": "Apéndice A — Mínimos cuadrados, paso a paso",
